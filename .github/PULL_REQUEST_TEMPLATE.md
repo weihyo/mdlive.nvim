@@ -24,5 +24,5 @@ Closes #
 ## Checklist
 
 - [ ] PR title describes the observable outcome and follows repository commit rules
-- [ ] Branch is rebased onto latest `origin/main` and intermediate commits are squashed into clean, atomic commit(s) before merge
+- [ ] Branch is rebased onto the latest commit of the PR target branch and intermediate commits are squashed into clean, atomic commit(s) before merge
 - [ ] No unrelated changes mixed in
