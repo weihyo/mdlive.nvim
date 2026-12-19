@@ -267,6 +267,19 @@ local function render(ctx)
         return cell_plans
     end
 
+    -- Virtual borders and continuation lines should scroll with the real rows under 'nowrap'.
+    local function emit_virt_lines(row, lines, above)
+        if #lines == 0 then
+            return
+        end
+        marks[#marks + 1] = {
+            row = row,
+            col = 0,
+            conceal = true,
+            opts = { virt_lines = lines, virt_lines_above = above, virt_lines_overflow = 'scroll' },
+        }
+    end
+
     local header_plans = emit_row(model.header, 'MdLiveTableHeader')
     local header_cont = layout.continuation_virt_lines(
         header_plans,
@@ -274,14 +287,7 @@ local function render(ctx)
         border_hl,
         container.virtual_prefix(model.header.prefix, quote_bar, 'MdLiveQuote')
     )
-    if #header_cont > 0 then
-        marks[#marks + 1] = {
-            row = model.header.row,
-            col = 0,
-            conceal = true,
-            opts = { virt_lines = header_cont },
-        }
-    end
+    emit_virt_lines(model.header.row, header_cont)
 
     local body_plans = {}
     for i, r in ipairs(model.rows) do
@@ -290,15 +296,7 @@ local function render(ctx)
 
     if is_grid then
         local top_rule = layout.grid_rule(plan.col_widths, plan.cell_padding, '┌', '┬', '┐', '─')
-        marks[#marks + 1] = {
-            row = model.header.row,
-            col = 0,
-            conceal = true,
-            opts = {
-                virt_lines = { make_virt_line(model.header.prefix, quote_bar, top_rule, 'MdLiveTableBorder') },
-                virt_lines_above = true,
-            },
-        }
+        emit_virt_lines(model.header.row, { make_virt_line(model.header.prefix, quote_bar, top_rule, border_hl) }, true)
         local mid_rule = layout.grid_rule(plan.col_widths, plan.cell_padding, '├', '┼', '┤', '─')
         marks[#marks + 1] = {
             row = model.delimiter.row,
@@ -314,14 +312,10 @@ local function render(ctx)
         }
         local bot_rule = layout.grid_rule(plan.col_widths, plan.cell_padding, '└', '┴', '┘', '─')
         if #model.rows == 0 then
-            marks[#marks + 1] = {
-                row = model.delimiter.row,
-                col = 0,
-                conceal = true,
-                opts = {
-                    virt_lines = { make_virt_line(model.delimiter.prefix, quote_bar, bot_rule, 'MdLiveTableBorder') },
-                },
-            }
+            emit_virt_lines(
+                model.delimiter.row,
+                { make_virt_line(model.delimiter.prefix, quote_bar, bot_rule, border_hl) }
+            )
         else
             for i, r in ipairs(model.rows) do
                 local virt = layout.continuation_virt_lines(
@@ -335,14 +329,7 @@ local function render(ctx)
                 elseif i == #model.rows then
                     virt[#virt + 1] = make_virt_line(r.prefix, quote_bar, bot_rule, 'MdLiveTableBorder')
                 end
-                if #virt > 0 then
-                    marks[#marks + 1] = {
-                        row = r.row,
-                        col = 0,
-                        conceal = true,
-                        opts = { virt_lines = virt },
-                    }
-                end
+                emit_virt_lines(r.row, virt)
             end
         end
     else
@@ -371,14 +358,7 @@ local function render(ctx)
             if i < #model.rows and cfg.row_separator then
                 virt[#virt + 1] = make_virt_line(r.prefix, quote_bar, body_rule, 'MdLiveTableRule')
             end
-            if #virt > 0 then
-                marks[#marks + 1] = {
-                    row = r.row,
-                    col = 0,
-                    conceal = true,
-                    opts = { virt_lines = virt },
-                }
-            end
+            emit_virt_lines(r.row, virt)
         end
     end
 

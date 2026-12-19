@@ -240,6 +240,7 @@ test('window conceallevel is saved and restored per window without leaking to no
     local md = make_buf({ '- item', 'tail' }, 'markdown')
     vim.wo[0].conceallevel = 0
     vim.api.nvim_set_current_buf(md)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
     manager.render(md, 0, true)
     eq(2, vim.wo[0].conceallevel, 'markdown window enables conceallevel=2')
 
@@ -248,6 +249,16 @@ test('window conceallevel is saved and restored per window without leaking to no
 
     mdlive.enable(md)
     eq(2, vim.wo[0].conceallevel, 're-enable restores conceallevel=2')
+
+    vim.wo[0].diff = true
+    vim.api.nvim_exec_autocmds('DiffUpdated', { buffer = md })
+    eq(0, vim.wo[0].conceallevel, 'diff restores original conceallevel')
+    eq(0, #extmarks(md), 'diff suspends rendering')
+
+    vim.wo[0].diff = false
+    vim.api.nvim_exec_autocmds('DiffUpdated', { buffer = md })
+    eq(2, vim.wo[0].conceallevel, 'leaving diff restores conceallevel=2')
+    assert(has_virt_text(extmarks(md, 0), '•'), 'leaving diff rebuilds cleared marks without edits or resizing')
 
     vim.api.nvim_set_current_buf(plain)
     eq(0, vim.wo[0].conceallevel, 'leaving markdown restores conceallevel on window')
