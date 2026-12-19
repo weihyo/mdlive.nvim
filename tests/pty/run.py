@@ -176,6 +176,17 @@ def main() -> None:
             session.send("gg")
             session.send(":lua MdLiveCapture('scroll_up')\r")
 
+            # 8. With the cursor below the table, scroll right and back, then toggle while scrolled.
+            session.send(":setlocal nowrap\r")
+            session.send("G04zl")
+            session.send(":lua MdLiveCapture('scroll_right')\r")
+            session.send("0")
+            session.send(":lua MdLiveCapture('scroll_left')\r")
+            session.send("4zl")
+            session.send(":MdLive toggle\r")
+            session.send(":MdLive toggle\r")
+            session.send(":lua MdLiveCapture('reenabled_right')\r")
+
             session.send(f":lua MdLiveSave({json.dumps(str(report))})\r")
             session.send(":qa!\r")
             code = session.finish()
@@ -225,6 +236,13 @@ def main() -> None:
         # Scrolling back to top shows each table row exactly once (zero duplicate lines).
         assert data["scroll_up"].count("Row-indexed diff") == 1, data["scroll_up"]
         assert data["scroll_up"].count("Booktabs rules") == 1, data["scroll_up"]
+
+        # The inline header rule, virtual separators and wrapped tail all move by four cells.
+        for marker in ("━━━", "───", "scrolling glitches"):
+            row = next(line for line in data["rendered"].splitlines() if marker in line)
+            for key in ("scroll_right", "reenabled_right"):
+                assert row[4:].ljust(len(row)) in data[key].splitlines(), data[key]
+            assert row in data["scroll_left"].splitlines(), data["scroll_left"]
 
         # Buffer source lines remain untouched.
         assert data["source"] == FIXTURE.splitlines()

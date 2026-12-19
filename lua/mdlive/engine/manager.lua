@@ -155,17 +155,7 @@ end
 ---@param buf integer
 ---@return boolean
 local function window_can_render(win, buf)
-    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then
-        return false
-    end
-    if vim.wo[win].diff then
-        return false
-    end
-    local view = vim.api.nvim_win_call(win, vim.fn.winsaveview)
-    if view.leftcol and view.leftcol > 0 then
-        return false
-    end
-    return true
+    return vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf and not vim.wo[win].diff
 end
 
 ---@param win integer
@@ -329,13 +319,11 @@ local function execute_render(state, win)
     if not vim.api.nvim_buf_is_valid(buf) or not vim.api.nvim_buf_is_loaded(buf) then
         return
     end
-    if not global_enabled or not state.enabled then
+    if not global_enabled or not state.enabled or not has_renderable_window(buf) then
         state.display:clear()
+        -- Rebuild even if the same viewport becomes renderable again without an edit.
+        state.rendered_bounds = nil
         restore_all_windows(buf)
-        return
-    end
-    if not has_renderable_window(buf) then
-        state.display:clear()
         return
     end
 
