@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install StyLua
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${HOME}/.local/bin"
+          curl -fsSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip" -o /tmp/stylua.zip
+          unzip -q /tmp/stylua.zip -d "${HOME}/.local/bin"
+          chmod +x "${HOME}/.local/bin/stylua"
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+
+      - name: Run hk checks
+        uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
+        with:
+          version: 2.17.0
+          args: --check
+
+  test:
+    name: Tests (${{ matrix.os }}, Neovim ${{ matrix.nvim }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            nvim: v0.13.0
+            nvim_dir: nvim-linux-x86_64
+          - os: ubuntu-latest
+            nvim: stable
+            nvim_dir: nvim-linux-x86_64
+          - os: macos-latest
+            nvim: stable
+            nvim_dir: nvim-macos-arm64
+          - os: windows-latest
+            nvim: v0.13.0
+            nvim_dir: nvim-win64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install Neovim on Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/${{ matrix.nvim_dir }}.tar.gz" -o /tmp/nvim.tar.gz
+          tar -xzf /tmp/nvim.tar.gz -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/${{ matrix.nvim_dir }}/bin" >> "${GITHUB_PATH}"
+
+      - name: Install Neovim with LuaJIT on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'nvim.zip'
+          Invoke-WebRequest 'https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/${{ matrix.nvim_dir }}.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '9d740f043722c2c400d36d8ca3fd2e56b8b4438c2dc52e4070111a91194537b8') {
+            throw 'Unexpected Neovim archive checksum'
+          }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP '${{ matrix.nvim_dir }}\bin' | Out-File -Append $env:GITHUB_PATH
+
+      - name: Run Lua unit and integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -n -l tests/unit/run.lua
+          nvim --headless -u NONE -i NONE -n -l tests/integration/run.lua
+
+      - name: Install Meruni and verify healthcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -n -l scripts/install.lua
+          nvim --headless -u NONE -i NONE -n -c "set rtp+=." -c "lua require('mdlive.mermaid.native').check()" -c "qa!"
+
+      - name: Verify Vimdoc helptags
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -n -c "helptags doc" -c "qa!"
+          rm -f doc/tags
+
+      - name: Run real PTY terminal tests
+        if: runner.os != 'Windows'
+        run: make terminal

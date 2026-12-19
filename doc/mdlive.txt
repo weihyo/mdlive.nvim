@@ -1,0 +1,110 @@
+*mdlive.txt*    In-place WYSIWYG Markdown renderer for Neovim 0.13+
+
+==============================================================================
+CONTENTS                                                      *mdlive-contents*
+
+    1. Introduction .......................................... |mdlive-intro|
+    2. Commands ........................................... |mdlive-commands|
+    3. Configuration ........................................ |mdlive-config|
+    4. Lua API ................................................. |mdlive-api|
+    5. Highlights ....................................... |mdlive-highlights|
+    6. Mermaid (Meruni) .................................... |mdlive-mermaid|
+
+==============================================================================
+1. INTRODUCTION                                                  *mdlive-intro*
+
+`mdlive.nvim` renders Markdown directly inside your active editing buffer on
+Neovim >= 0.13.0, inspired by Codex terminal typography. Moving the cursor (or
+native Neovim 0.13 multicursors) onto a line reveals raw Markdown source on
+those rows in O(1) time via row-indexed symmetric extmark diffs.
+
+==============================================================================
+2. COMMANDS                                                   *mdlive-commands*
+
+                                                                      *:MdLive*
+:MdLive [subcommand]
+    Control `mdlive.nvim`. Subcommands:
+    - `toggle` (default): toggle rendering for the current buffer.
+      Use `:MdLive! toggle` to toggle globally.
+    - `enable` / `disable`: enable or disable rendering (`!` for global).
+    - `inspect`: open a floating Codex Key/Value card for the table row under
+      the cursor, or full target details for the link/image under the cursor.
+    - `copy_code`: copy the fenced code block under the cursor with Markdown
+      container prefixes stripped.
+    - `status`: display buffer rendering state and Mermaid diagnostics.
+    - `mermaid install`: explicitly download and SHA-256 verify the pinned
+      Meruni LuaJIT module.
+    - `mermaid status`: display Mermaid status for the current buffer.
+
+Plug mappings (no default keys are bound):
+    `<Plug>(mdlive-toggle)`
+    `<Plug>(mdlive-inspect)`
+    `<Plug>(mdlive-copy-code)`
+
+==============================================================================
+3. CONFIGURATION                                                *mdlive-config*
+
+Call `require('mdlive').setup(opts)` with any subset of options:
+
+- `enabled` (boolean, default `true`): initial global render state.
+- `filetypes` (string[], default `{'markdown'}`): attached filetypes.
+- `max_file_size` (integer, default `1048576`): skip buffers above this size.
+- `ignore` (fun(buf): boolean?): optional predicate to skip a buffer.
+- `debounce_ms` (integer, default `80`): trailing debounce for text edits.
+- `heading.style`: `'codex'` (default, keeps `#`) or `'block'`.
+- `list.bullet`: default `'•'`; `list.checkbox`: `{ unchecked = '☐', checked = '☑' }`.
+- `quote.bar`: default `'▎'`; `quote.callout`: default `true`.
+- `rule.style`: `'codex'` (`'———'`) or `'full'`.
+- `code.style`: `'box'` (default), `'minimal'`, or `'block'`.
+- `table.style`: `'codex'` (default booktabs rules) or `'grid'`.
+- `table.overflow`: `'wrap'` (default zero-`conceal_lines` cell wrapping),
+  `'truncate'` (single-line `'…'`), or `'compact'`.
+- `table.min_column_width`: minimum column width before falling back to compact (default `6`).
+- `link.url_hyperlink`: emit Neovim 0.13 OSC 8 `url` extmarks (default `true`).
+- `mermaid.enabled`: `'auto'` (default), `true`, or `false`.
+- `icon_provider`: `'auto'`, `false`, or `fun(kind, key): icon?, hl?`.
+
+==============================================================================
+4. LUA API                                                         *mdlive-api*
+
+- `require('mdlive').setup(opts?)`
+- `require('mdlive').toggle(buf_or_all?)`
+- `require('mdlive').enable(buf_or_all?)`
+- `require('mdlive').disable(buf_or_all?)`
+- `require('mdlive').register(spec)`
+- `require('mdlive').unregister(name)`
+- `require('mdlive').inspect()`
+- `require('mdlive').copy_code()`
+- `require('mdlive').status(buf?)`
+- `require('mdlive').mermaid.install()`
+- `require('mdlive').mermaid.info(buf?)`
+
+==============================================================================
+5. HIGHLIGHTS                                               *mdlive-highlights*
+
+All highlight groups are defined with `default = true` and refreshed on
+`ColorScheme`:
+
+- `MdLiveH1` .. `MdLiveH6`, `MdLiveH1Block` .. `MdLiveH6Block`
+- `MdLiveTableHeader`, `MdLiveTableHeaderRule`, `MdLiveTableRule`, `MdLiveTableBorder`
+- `MdLiveBullet`, `MdLiveOrderedMarker`, `MdLiveCheckboxUnchecked`, `MdLiveCheckboxChecked`
+- `MdLiveQuote`, `MdLiveCalloutNote`, `MdLiveCalloutTip`, `MdLiveCalloutImportant`,
+  `MdLiveCalloutWarning`, `MdLiveCalloutCaution`
+- `MdLiveRule`, `MdLiveCodeBorder`, `MdLiveCodeLabel`, `MdLiveCodeBlock`
+- `MdLiveInlineCode`, `MdLiveInlineCodeBg`, `MdLiveLink`, `MdLiveLinkIcon`, `MdLiveImageIcon`
+- `MdLiveInspectKey`, `MdLiveInspectRule`
+- `MdLiveMermaidBorder`, `MdLiveMermaidText`, `MdLiveMermaidEdge`,
+  `MdLiveMermaidEdgeLabel`, `MdLiveMermaidTitle`, `MdLiveMermaidNone`, `MdLiveMermaidNotice`
+
+==============================================================================
+6. MERMAID (MERUNI)                                            *mdlive-mermaid*
+
+`mdlive.nvim` integrates optional character-grid Mermaid diagrams via Meruni.
+No module is downloaded automatically. Run `:MdLive mermaid install` (or
+`require('mdlive').mermaid.install()`) to fetch and SHA-256 verify the pinned
+LuaJIT library into `stdpath('data')/mdlive/meruni/<version>/`.
+
+Run `:checkhealth mdlive` to verify Neovim version, Tree-sitter parsers, and
+optional Meruni status.
+
+vim:tw=78:ts=8:ft=help:norl:
