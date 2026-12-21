@@ -13,6 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  actions-lint:
+    uses: weihyo/workflows/.github/workflows/actions-lint.yml@eb9fdbd7b1b9434ac8cc04f982025316bacdd421
+
   lint:
     name: Format and lint
     runs-on: ubuntu-latest
@@ -33,22 +36,12 @@ jobs:
           chmod +x "${HOME}/.local/bin/stylua"
           echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
 
-      - name: Install arbitre
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/arbitre"
-          cd "$RUNNER_TEMP/arbitre"
-          curl -fsSL "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_amd64.tar.gz" -o arbitre.tar.gz
-          echo "158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9  arbitre.tar.gz" | sha256sum -c -
-          tar -xzf arbitre.tar.gz arbitre
-          echo "$PWD" >> "$GITHUB_PATH"
-
       - name: Run hk checks
         uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
         with:
           version: 2.17.0
-          args: --check
+          # The shared job checks workflows; keep the local hook enabled.
+          args: --check --skip-step arbitre
 
   test:
     name: Tests (${{ matrix.os }}, Neovim ${{ matrix.nvim }})
