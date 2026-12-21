@@ -4,6 +4,10 @@ In-place WYSIWYG Markdown renderer for Neovim 0.13+, inspired by Codex terminal 
 
 `mdlive.nvim` decorates the Markdown buffer you are actively editing instead of opening a separate read-only preview. Moving the cursor onto a line (or placing native Neovim 0.13 multicursors) restores the raw Markdown on those rows immediately and re-renders them as you move away.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/hero.png" alt="mdlive.nvim layered light and dark Neovim 0.13 showcase showing headings, callouts, cursor anti-conceal, a framed Lua block, a Meruni Mermaid flowchart, a Codex booktabs table, and a floating :MdLive inspect card" width="88%">
+</p>
+
 ## Why Neovim 0.13+ only
 
 Targeting Neovim 0.13 directly removes legacy compatibility layers and lets the plugin build on modern editor primitives:
@@ -25,6 +29,14 @@ Defaults follow a restrained Codex-inspired terminal aesthetic that works out of
 - **Blockquotes and callouts**: subtle `▎` bar with semantic callout labels (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`).
 - **Code blocks**: thin muted Unicode frame (`box`, degenerating to top and bottom rules on narrow splits), frameless `minimal`, or `block` background style.
 - **Optional Mermaid diagrams**: built-in [Meruni](https://github.com/weihyo/meruni) character diagram renderer registered through `mdlive.register()`. Installation is explicit (`:MdLive mermaid install`), verified by pinned SHA-256 checksums, requires no Node.js or browser, and falls back cleanly to the code block on narrow windows or syntax errors.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-light.png">
+    <img alt="Side-by-side Neovim 0.13 vertical split comparing raw Markdown source on the left with live mdlive.nvim rendering and single-line cursor anti-conceal on the right" src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-dark.png" width="88%">
+  </picture>
+</p>
 
 ## Requirements
 
