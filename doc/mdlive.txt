@@ -62,9 +62,13 @@ Call `require('mdlive').setup(opts)` with any subset of options:
 - `table.min_column_width`: minimum column width before falling back to compact (default `6`).
 - `link.url_hyperlink`: emit Neovim 0.13 OSC 8 `url` extmarks (default `true`).
 - `link.icons`: `false` (default), `true` (unified built-in icons for `web`,
-  `file`, `email`, `image`, and `uri`; in-document `#anchor` links omitted by
-  default), or a table of semantic overrides and/or `{ pattern, icon, ... }`
-  rules.
+  common websites such as `github`/`gitlab`/`neovim`/`youtube`/
+  `stackoverflow`/`wikipedia`/`reddit`/`discord`/`slack`/`google`, `file`,
+  `email`, `image`, and `uri`; in-document `#anchor` links omitted by
+  default), or a table of semantic overrides, built-in site overrides (`false`
+  falls back to `web`), and/or `{ pattern, icon, kind?, priority?, highlight?
+  }` rules where `kind` is `'pattern'` (default), `'prefix'`, `'suffix'`, or
+  `'url'` (host-boundary match) and `priority` defaults to `#pattern`.
 - `mermaid.enabled`: `'auto'` (default), `true`, or `false`.
 - `icon_provider`: `'auto'`, `false`, or `fun(kind, key): icon?, hl?`.
 

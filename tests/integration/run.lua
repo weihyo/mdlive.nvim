@@ -598,20 +598,61 @@ test(
                     '见 [GLOSSARY.md](GLOSSARY.md)',
                     '1. [系统全局](#1-系统全局)',
                     '见 [说明](./README.md#sec)',
+                    '见 [Example](https://example.com)',
                     '见 [Neovim](https://neovim.io)',
                     '![架构](arch.png)',
+                    '见 <https://github.com/weihyo/mdlive.nvim> 和 <hi@example.com>',
                     'parking',
                 })
                 vim.api.nvim_set_current_buf(buf)
-                vim.api.nvim_win_set_cursor(0, { 6, 0 })
+                vim.api.nvim_win_set_cursor(0, { 8, 0 })
                 manager.render(buf, 0, true)
 
                 eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 0), 'local file icon')
                 eq({}, collect_inline_icons(buf, 1), 'in-document anchor emits no icon and never leaks mini.icons')
                 eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 2), 'local file with #fragment icon')
-                eq({ { '󰖟 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 3), 'web link icon')
-                eq({ { '󰥶 ', 'MdLiveImageIcon' } }, collect_inline_icons(buf, 4), 'image link icon')
+                eq({ { '󰖟 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 3), 'generic web link icon')
+                eq({ { ' ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 4), 'built-in site icon')
+                eq({ { '󰥶 ', 'MdLiveImageIcon' } }, collect_inline_icons(buf, 5), 'image link icon')
+                eq(
+                    { { '󰊤 ', 'MdLiveLinkIcon' }, { '󰇮 ', 'MdLiveLinkIcon' } },
+                    collect_inline_icons(buf, 6),
+                    'uri and email autolinks resolve site and email icons'
+                )
+
+                local autolink_urls = {}
+                local concealed_angles = 0
+                for _, m in ipairs(extmarks(buf, 6)) do
+                    local d = m[4]
+                    if d and d.url then
+                        autolink_urls[#autolink_urls + 1] = d.url
+                    end
+                    if d and d.conceal == '' then
+                        concealed_angles = concealed_angles + 1
+                    end
+                end
+                eq(
+                    { 'https://github.com/weihyo/mdlive.nvim', 'mailto:hi@example.com' },
+                    autolink_urls,
+                    'autolinks emit OSC 8 urls'
+                )
+                eq(4, concealed_angles, 'autolink angle brackets are concealed')
             end
+
+            -- Custom site highlight propagates to the rendered inline icon extmark.
+            mdlive.setup({
+                debounce_ms = 0,
+                link = { icons = { github = { highlight = 'DiagnosticOk' } } },
+                mermaid = { enabled = 'auto' },
+            })
+            local site_buf = make_buf({
+                'See [repo](https://github.com/weihyo/mdlive.nvim)',
+                'parking',
+            })
+            vim.api.nvim_set_current_buf(site_buf)
+            vim.api.nvim_win_set_cursor(0, { 2, 0 })
+            manager.render(site_buf, 0, true)
+            eq({ { '󰊤 ', 'DiagnosticOk' } }, collect_inline_icons(site_buf, 0), 'custom site highlight')
         end, debug.traceback)
 
         package.loaded['mini.icons'] = orig_mini
