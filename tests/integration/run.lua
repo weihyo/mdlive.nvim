@@ -544,6 +544,81 @@ test('wide table wraps without conceal_lines, suppresses ghost icons, and scroll
     vim.wo[0].scrolloff = 0
 end)
 
+test(
+    'link icons stay cohesive across local files, anchors, web links, and images even with mini.icons loaded',
+    function()
+        local icons = require('mdlive.icons')
+        local orig_mini = package.loaded['mini.icons']
+        package.loaded['mini.icons'] = {
+            get = function(category, key)
+                if category == 'file' and key:match('%.md$') then
+                    return '󰍔', 'MiniIconsGrey', false
+                end
+                return '󰈔', 'MiniIconsGrey', true
+            end,
+        }
+
+        local ok, err = xpcall(function()
+            -- Highlights: link text is underlined, link/image icons share link fg without underline.
+            local link_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveLink', link = false })
+            local icon_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveLinkIcon', link = false })
+            local img_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveImageIcon', link = false })
+            eq(true, link_hl.underline, 'MdLiveLink stays underlined')
+            assert(not icon_hl.underline, 'MdLiveLinkIcon must not underline the icon')
+            assert(not img_hl.underline, 'MdLiveImageIcon must not underline the icon')
+            eq(link_hl.fg, icon_hl.fg, 'MdLiveLinkIcon matches MdLiveLink foreground')
+            eq(icon_hl.fg, img_hl.fg, 'MdLiveImageIcon matches MdLiveLinkIcon foreground')
+
+            -- icons.resolve('auto', 'file', ...) filters anchors & default fallbacks and strips #fragment.
+            local a_icon, a_hl = icons.resolve('auto', 'file', '#1-系统全局')
+            eq({ nil, nil }, { a_icon, a_hl }, 'anchor must not fall back to mini.icons default file icon')
+            local f_icon, f_hl = icons.resolve('auto', 'file', 'README.md#section')
+            eq({ '󰍔', 'MiniIconsGrey' }, { f_icon, f_hl }, 'file lookup strips #fragment before matching')
+
+            local function collect_inline_icons(buf, row)
+                local found = {}
+                for _, m in ipairs(extmarks(buf, row)) do
+                    local d = m[4]
+                    if d and d.virt_text and d.virt_text_pos == 'inline' then
+                        for _, chunk in ipairs(d.virt_text) do
+                            found[#found + 1] = chunk
+                        end
+                    end
+                end
+                return found
+            end
+
+            local configs = {
+                true,
+                { local_file = { pattern = '^[^:#]+$', icon = '󰈙 ', priority = 0 } },
+            }
+            for _, icons_cfg in ipairs(configs) do
+                mdlive.setup({ debounce_ms = 0, link = { icons = icons_cfg }, mermaid = { enabled = 'auto' } })
+                local buf = make_buf({
+                    '见 [GLOSSARY.md](GLOSSARY.md)',
+                    '1. [系统全局](#1-系统全局)',
+                    '见 [说明](./README.md#sec)',
+                    '见 [Neovim](https://neovim.io)',
+                    '![架构](arch.png)',
+                    'parking',
+                })
+                vim.api.nvim_set_current_buf(buf)
+                vim.api.nvim_win_set_cursor(0, { 6, 0 })
+                manager.render(buf, 0, true)
+
+                eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 0), 'local file icon')
+                eq({}, collect_inline_icons(buf, 1), 'in-document anchor emits no icon and never leaks mini.icons')
+                eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 2), 'local file with #fragment icon')
+                eq({ { '󰖟 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 3), 'web link icon')
+                eq({ { '󰥶 ', 'MdLiveImageIcon' } }, collect_inline_icons(buf, 4), 'image link icon')
+            end
+        end, debug.traceback)
+
+        package.loaded['mini.icons'] = orig_mini
+        assert(ok, err)
+    end
+)
+
 test('checkhealth mdlive passes on Neovim 0.13 without errors', function()
     local errs, oks = {}, {}
     local orig = vim.health

@@ -4,6 +4,7 @@ local code_layout = require('mdlive.layout.code')
 local container = require('mdlive.layout.container')
 local dirty = require('mdlive.engine.dirty')
 local hidden = require('mdlive.layout.hidden')
+local inline = require('mdlive.render.inline')
 local table_layout = require('mdlive.layout.table')
 local width = require('mdlive.layout.width')
 
@@ -335,6 +336,69 @@ end)
 
 test('dirty.coalesce merges overlapping and adjacent row intervals', function()
     eq({ { 0, 5 }, { 8, 12 } }, dirty.coalesce({ { 3, 5 }, { 0, 2 }, { 10, 12 }, { 8, 10 } }))
+end)
+
+test('inline.classify_link and resolve_link_icon use one cohesive system without misclassifying anchors', function()
+    local function classify(dest, is_image)
+        local kind, target = inline.classify_link(dest, is_image)
+        return { kind, target }
+    end
+    eq({ 'anchor', '#1-系统全局' }, classify('#1-系统全局'))
+    eq({ 'file', 'GLOSSARY.md' }, classify('GLOSSARY.md'))
+    eq({ 'file', './README.md' }, classify('./README.md#usage'))
+    eq({ 'file', '/tmp/a.md' }, classify('file:///tmp/a.md#top'))
+    eq({ 'file', 'C:/docs/a.md' }, classify('C:/docs/a.md#sec'))
+    eq({ 'file', './my notes.md' }, classify('<./my notes.md#sec>'))
+    eq({ 'web', 'https://neovim.io' }, classify('https://neovim.io'))
+    eq({ 'email', 'mailto:hi@example.com' }, classify('mailto:hi@example.com'))
+    eq({ 'uri', 'obsidian://open?vault=x' }, classify('obsidian://open?vault=x'))
+    eq({ 'image', 'arch.png' }, classify('arch.png', true))
+    eq({ 'none', '' }, classify(''))
+    eq({ 'none', '' }, classify('file://'))
+
+    local function resolve(dest, is_image, icons_cfg, provider)
+        local icon, hl = inline.resolve_link_icon(dest, is_image, { icons = icons_cfg }, provider or 'auto')
+        return { icon, hl }
+    end
+
+    eq({ nil, nil }, resolve('GLOSSARY.md', false, false))
+    eq({ nil, nil }, resolve('#1-系统全局', false, true))
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('GLOSSARY.md', false, true))
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('./README.md#usage', false, true))
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true))
+    eq({ '󰇮 ', 'MdLiveLinkIcon' }, resolve('mailto:hi@example.com', false, true))
+    eq({ '󰌹 ', 'MdLiveLinkIcon' }, resolve('obsidian://open', false, true))
+    eq({ '󰥶 ', 'MdLiveImageIcon' }, resolve('arch.png', true, true))
+
+    -- Pattern rules must not leak anchors or hijack images.
+    local rule_cfg = {
+        local_file = { pattern = '^[^:#]+$', icon = '󰈙 ', priority = 0 },
+        skip_internal = { pattern = '^https://internal%.local', icon = false, priority = 10 },
+    }
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('GLOSSARY.md', false, rule_cfg))
+    eq({ nil, nil }, resolve('#1-系统全局', false, rule_cfg))
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('./README.md#sec', false, rule_cfg))
+    eq({ '󰥶 ', 'MdLiveImageIcon' }, resolve('arch.png', true, rule_cfg))
+    eq({ nil, nil }, resolve('https://internal.local/doc', false, rule_cfg))
+
+    -- Semantic overrides work for enabling anchors or disabling specific kinds.
+    eq({ '§ ', 'MdLiveLinkIcon' }, resolve('#1-系统全局', false, { anchor = '§ ' }))
+    eq({ nil, nil }, resolve('https://neovim.io', false, { web = false }))
+    eq({ nil, nil }, resolve('arch.png', true, { image = false }))
+
+    -- Custom icon_provider function receives cleaned file path / link target and is skipped for anchors.
+    local calls = {}
+    local function custom_provider(kind, key)
+        calls[#calls + 1] = { kind, key }
+        if kind == 'file' then
+            return 'F', 'CustomFileHl'
+        end
+        return 'L', nil
+    end
+    eq({ 'F ', 'CustomFileHl' }, resolve('./README.md#sec', false, true, custom_provider))
+    eq({ 'L ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true, custom_provider))
+    eq({ nil, nil }, resolve('#1-系统全局', false, true, custom_provider))
+    eq({ { 'file', './README.md' }, { 'link', 'https://neovim.io' } }, calls)
 end)
 
 if #failures > 0 then

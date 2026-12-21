@@ -27,10 +27,31 @@ local function normalize_lang(lang)
     return lang_aliases[lower] or lower
 end
 
+---@param key string
+---@return string?
+local function normalize_file_key(key)
+    local cleaned = key:match('^%s*(.-)%s*$') or ''
+    if cleaned:sub(1, 1) == '<' and cleaned:sub(-1) == '>' and #cleaned >= 2 then
+        cleaned = cleaned:sub(2, -2)
+    end
+    if cleaned == '' or cleaned:sub(1, 1) == '#' or cleaned:sub(1, 1) == '?' then
+        return nil
+    end
+    cleaned = cleaned:gsub('^[fF][iI][lL][eE]://', ''):gsub('[#?].*$', '')
+    if cleaned == '' then
+        return nil
+    end
+    return cleaned
+end
+
 ---@param kind 'lang'|'link'|'file'
 ---@param key string
 ---@return string?, string?
 local function auto_icon(kind, key)
+    local file_key = kind == 'file' and normalize_file_key(key) or nil
+    if kind == 'file' and not file_key then
+        return nil, nil
+    end
     local ok_mini, mini = pcall(require, 'mini.icons')
     if ok_mini and type(mini.get) == 'function' then
         if kind == 'lang' then
@@ -44,8 +65,8 @@ local function auto_icon(kind, key)
                 return icon, hl
             end
         elseif kind == 'file' then
-            local icon, hl = mini.get('file', key)
-            if icon then
+            local icon, hl, is_default = mini.get('file', file_key)
+            if not is_default and icon then
                 return icon, hl
             end
         end
@@ -63,7 +84,7 @@ local function auto_icon(kind, key)
                 return icon, hl
             end
         elseif kind == 'file' then
-            local icon, hl = devicons.get_icon(key, nil, { default = true })
+            local icon, hl = devicons.get_icon(file_key, nil, { default = false })
             if icon then
                 return icon, hl
             end
