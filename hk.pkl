@@ -1,4 +1,4 @@
-// Common file checks and language-aware formatters; requires uv, python3, and stylua.
+// Common file checks and language-aware formatters; requires uv, python3, stylua, arbitre, and ShellCheck.
 amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 
@@ -25,6 +25,15 @@ hooks {
 
 steps {
   ["hk-validate"] = Builtins.hk_validate
+  ["arbitre"] {
+    glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
+    check = new CommandSpec {
+      command = new Command {
+        argv = List("arbitre", "--no-online", "--shellcheck", "shellcheck")
+      }
+      effect = "read"
+    }
+  }
   ["unicode-smuggling-guard"] {
     glob = "**/*"
     cache = true

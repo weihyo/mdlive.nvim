@@ -192,6 +192,8 @@ Every `MdLive*` highlight group is defined with `default = true` and refreshed o
 
 ## Development
 
+Install arbitre 3.1.0 and ShellCheck on your `PATH` for the GitHub Actions checks in `make check`.
+
 ```sh
 make check     # hk repository checks + pure Lua unit tests + Neovim 0.13 integration tests
 make terminal  # real PTY screen, anti-conceal, narrow split, inspect float, and scroll tests
