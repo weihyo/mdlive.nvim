@@ -88,6 +88,28 @@ local default_link_icons = {
     uri = '󰌹 ',
 }
 
+-- Built-in website icons matched on URL host boundaries for HTTP(S) links.
+local default_site_icons = {
+    apple = { icon = ' ', pattern = 'apple%.com', kind = 'url' },
+    discord = { icon = '󰙯 ', pattern = 'discord%.com', kind = 'url' },
+    github = { icon = '󰊤 ', pattern = 'github%.com', kind = 'url' },
+    gitlab = { icon = '󰮠 ', pattern = 'gitlab%.com', kind = 'url' },
+    google = { icon = '󰊭 ', pattern = 'google%.com', kind = 'url' },
+    hackernews = { icon = ' ', pattern = 'ycombinator%.com', kind = 'url' },
+    linkedin = { icon = '󰌻 ', pattern = 'linkedin%.com', kind = 'url' },
+    microsoft = { icon = ' ', pattern = 'microsoft%.com', kind = 'url' },
+    neovim = { icon = ' ', pattern = 'neovim%.io', kind = 'url' },
+    reddit = { icon = '󰑍 ', pattern = 'reddit%.com', kind = 'url' },
+    slack = { icon = '󰒱 ', pattern = 'slack%.com', kind = 'url' },
+    stackoverflow = { icon = '󰓌 ', pattern = 'stackoverflow%.com', kind = 'url' },
+    steam = { icon = ' ', pattern = 'steampowered%.com', kind = 'url' },
+    twitter = { icon = ' ', pattern = 'twitter%.com', kind = 'url' },
+    wikipedia = { icon = '󰖬 ', pattern = 'wikipedia%.org', kind = 'url' },
+    x = { icon = ' ', pattern = 'x%.com', kind = 'url' },
+    youtube = { icon = '󰗃 ', pattern = 'youtube[^.]*%.com', kind = 'url' },
+    youtube_short = { icon = '󰗃 ', pattern = 'youtu%.be', kind = 'url' },
+}
+
 ---@param dest string?
 ---@return string
 local function normalize_dest(dest)
@@ -148,10 +170,98 @@ function M.classify_link(dest, is_image)
     return 'file', path
 end
 
+---@param dest string
+---@param pattern string
+---@return boolean
+local function match_url_pattern(dest, pattern)
+    local rest = dest:match('^[hH][tT][tT][pP][sS]?://(.*)$')
+    if not rest or rest == '' then
+        return false
+    end
+    local authority = rest:match('^([^/?#]+)')
+    if not authority or authority == '' then
+        return false
+    end
+    local suffix = rest:sub(#authority + 1)
+    local host = authority:gsub('^[^@]+@', ''):gsub(':%d+$', ''):lower()
+    if host == '' then
+        return false
+    end
+    local target = host .. suffix
+    local anchored_start = pattern:sub(1, 1) == '^'
+    local pat = anchored_start and pattern or ('^' .. pattern)
+    local pos = 1
+    while pos <= #host do
+        local _, me = target:sub(pos):find(pat)
+        if me and (pos + me - 1) >= #host then
+            return true
+        end
+        if anchored_start then
+            return false
+        end
+        local dot = host:find('.', pos, true)
+        if not dot then
+            break
+        end
+        pos = dot + 1
+    end
+    return false
+end
+
+---@param dest string
+---@param rule table
+---@return boolean
+local function match_rule(dest, rule)
+    local pattern = rule.pattern
+    if type(pattern) ~= 'string' or pattern == '' then
+        return false
+    end
+    local rkind = rule.kind
+    if rkind == 'url' then
+        return match_url_pattern(dest, pattern)
+    end
+    if rkind == 'prefix' then
+        return dest:sub(1, #pattern) == pattern
+    end
+    if rkind == 'suffix' then
+        return #dest >= #pattern and dest:sub(-#pattern) == pattern
+    end
+    return dest:find(pattern) ~= nil
+end
+
+---@param dest string
+---@param rules table<string, table>
+---@return table?
+local function pick_matching_rule(dest, rules)
+    local best_rule, best_prio, best_key = nil, -math.huge, nil
+    for key, rule in pairs(rules) do
+        if match_rule(dest, rule) then
+            local prio = rule.priority ~= nil and rule.priority or #rule.pattern
+            local kname = tostring(key)
+            if prio > best_prio or (prio == best_prio and (best_key == nil or kname < best_key)) then
+                best_rule = rule
+                best_prio = prio
+                best_key = kname
+            end
+        end
+    end
+    return best_rule
+end
+
+---@param spec any
+---@return boolean
+local function is_suppressed_spec(spec)
+    if spec == false or spec == '' then
+        return true
+    end
+    return type(spec) == 'table' and (spec.icon == false or spec.icon == '')
+end
+
 ---@param spec any
 ---@param default_hl string
+---@param fallback_icon? string|false
 ---@return boolean handled, string?, string?
-local function resolve_icon_spec(spec, default_hl)
+local function resolve_icon_spec(spec, default_hl, fallback_icon)
     if spec == nil then
         return false, nil, nil
     end
@@ -165,8 +275,9 @@ local function resolve_icon_spec(spec, default_hl)
         if spec.icon == false or spec.icon == '' then
             return true, nil, nil
         end
-        if type(spec.icon) == 'string' then
-            return true, spec.icon, spec.highlight or default_hl
+        local icon = type(spec.icon) == 'string' and spec.icon or fallback_icon
+        if type(icon) == 'string' and icon ~= '' then
+            return true, icon, spec.highlight or default_hl
         end
     end
     return false, nil, nil
@@ -192,8 +303,8 @@ function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
     if kind == 'image' then
         if cfg_table and cfg_table.image ~= nil then
             local spec = cfg_table.image
-            if not (type(spec) == 'table' and type(spec.pattern) == 'string') or trimmed:match(spec.pattern) then
-                local handled, icon, hl = resolve_icon_spec(spec, default_hl)
+            if not (type(spec) == 'table' and type(spec.pattern) == 'string') or match_rule(trimmed, spec) then
+                local handled, icon, hl = resolve_icon_spec(spec, default_hl, default_link_icons.image)
                 if handled then
                     return icon, hl
                 end
@@ -204,34 +315,69 @@ function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
     end
 
     if cfg_table then
-        -- 1. Pattern rules take highest precedence (deterministic tie-breaking by key name).
-        local best_rule, best_prio, best_key = nil, -math.huge, nil
-        for key, rule in pairs(cfg_table) do
-            if type(rule) == 'table' and type(rule.pattern) == 'string' and trimmed:match(rule.pattern) then
-                local prio = rule.priority or 0
-                local kname = tostring(key)
-                if prio > best_prio or (prio == best_prio and (best_key == nil or kname < best_key)) then
-                    best_rule = rule
-                    best_prio = prio
-                    best_key = kname
+        -- 1. User pattern rules and overrides of built-in site presets take highest precedence.
+        local user_rules = {}
+        for key, spec in pairs(cfg_table) do
+            local preset = default_site_icons[key]
+            if type(spec) == 'table' and type(spec.pattern) == 'string' then
+                local icon = spec.icon
+                if icon == nil and preset then
+                    icon = preset.icon
+                end
+                if icon == false or type(icon) == 'string' then
+                    user_rules[key] = {
+                        pattern = spec.pattern,
+                        kind = spec.kind,
+                        priority = spec.priority,
+                        icon = icon,
+                        highlight = spec.highlight,
+                    }
+                end
+            elseif preset and spec ~= false then
+                if type(spec) == 'string' then
+                    user_rules[key] = {
+                        pattern = preset.pattern,
+                        kind = preset.kind,
+                        priority = preset.priority,
+                        icon = spec,
+                    }
+                elseif type(spec) == 'table' then
+                    local icon = spec.icon
+                    if icon == nil then
+                        icon = preset.icon
+                    end
+                    if icon == false or type(icon) == 'string' then
+                        user_rules[key] = {
+                            pattern = preset.pattern,
+                            kind = spec.kind ~= nil and spec.kind or preset.kind,
+                            priority = spec.priority ~= nil and spec.priority or preset.priority,
+                            icon = icon,
+                            highlight = spec.highlight,
+                        }
+                    end
                 end
             end
         end
-        if best_rule then
-            local handled, icon, hl = resolve_icon_spec(best_rule, default_hl)
+        local best_user = pick_matching_rule(trimmed, user_rules)
+        if best_user then
+            local handled, icon, hl = resolve_icon_spec(best_user, default_hl)
             if handled then
                 return icon, hl
             end
         end
 
         -- 2. Explicit semantic overrides (web, file, anchor, email, uri) when not a pattern rule.
+        --    For `web`, suppression disables all web & site icons; a custom icon replaces only
+        --    the generic `web` fallback so built-in site icons continue to match specific domains.
         local kind_override = cfg_table[kind]
         if
             kind_override ~= nil and not (type(kind_override) == 'table' and type(kind_override.pattern) == 'string')
         then
-            local handled, icon, hl = resolve_icon_spec(kind_override, default_hl)
-            if handled then
-                return icon, hl
+            if kind ~= 'web' or is_suppressed_spec(kind_override) then
+                local handled, icon, hl = resolve_icon_spec(kind_override, default_hl, default_link_icons[kind])
+                if handled then
+                    return icon, hl
+                end
             end
         end
     end
@@ -246,7 +392,34 @@ function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
         end
     end
 
-    -- 4. Unified built-in semantic icon fallback.
+    -- 4. Built-in website presets for HTTP(S) links (unless overridden or disabled in link.icons).
+    if kind == 'web' then
+        local active_sites = default_site_icons
+        if cfg_table then
+            active_sites = {}
+            for key, preset in pairs(default_site_icons) do
+                if cfg_table[key] == nil then
+                    active_sites[key] = preset
+                end
+            end
+        end
+        local best_site = pick_matching_rule(trimmed, active_sites)
+        if best_site then
+            local _, icon, hl = resolve_icon_spec(best_site, default_hl)
+            return icon, hl
+        end
+
+        -- 5. Non-suppressed generic `web` semantic override (e.g. `web = 'W '`).
+        local web_override = cfg_table and cfg_table.web or nil
+        if web_override ~= nil and not (type(web_override) == 'table' and type(web_override.pattern) == 'string') then
+            local handled, icon, hl = resolve_icon_spec(web_override, default_hl, default_link_icons.web)
+            if handled then
+                return icon, hl
+            end
+        end
+    end
+
+    -- 6. Unified built-in semantic icon fallback.
     local _, icon, hl = resolve_icon_spec(default_link_icons[kind], default_hl)
     return icon, hl
 end
@@ -549,6 +722,59 @@ function M.analyze(buf, parser, start_row, end_row, config)
                         }
                         add_adj(entry, ls, ls, width.display_width(icon_text), icon_text, icon_hl)
                     end
+                end
+            end
+            return
+        end
+
+        if (ntype == 'uri_autolink' or ntype == 'email_autolink') and sr == er and config.link.enabled then
+            local raw = vim.treesitter.get_node_text(node, buf)
+            if #raw >= 3 and raw:sub(1, 1) == '<' and raw:sub(-1) == '>' then
+                local inner = raw:sub(2, -2)
+                local ls, le = sc + 1, ec - 1
+                local dest = ntype == 'email_autolink' and ('mailto:' .. inner) or inner
+                local entry = ensure_line(lines_data, sr)
+                entry.links[#entry.links + 1] = {
+                    row = sr,
+                    col = sc,
+                    end_col = ec,
+                    text = inner,
+                    destination = dest,
+                    is_image = false,
+                }
+                if config.link.hide_destination then
+                    add_conceal_mark(sr, sc, ls)
+                    add_conceal_mark(sr, le, ec)
+                end
+                local link_opts = {
+                    hl_group = 'MdLiveLink',
+                    priority = 115,
+                }
+                if config.link.url_hyperlink and is_clickable_url(dest) then
+                    link_opts.url = dest
+                end
+                marks[#marks + 1] = {
+                    row = sr,
+                    col = ls,
+                    end_row = sr,
+                    end_col = le,
+                    conceal = false,
+                    opts = link_opts,
+                }
+                add_hl(entry, ls, le, 'MdLiveLink', 115)
+                local icon_text, icon_hl = M.resolve_link_icon(dest, false, config.link, config.icon_provider)
+                if icon_text then
+                    marks[#marks + 1] = {
+                        row = sr,
+                        col = ls,
+                        conceal = true,
+                        inline_insert = true,
+                        opts = {
+                            virt_text = { { icon_text, icon_hl } },
+                            virt_text_pos = 'inline',
+                        },
+                    }
+                    add_adj(entry, ls, ls, width.display_width(icon_text), icon_text, icon_hl)
                 end
             end
             return

@@ -126,7 +126,7 @@ require('mdlive').setup({
         enabled = true,
         hide_destination = true,
         url_hyperlink = true,
-        icons = false, -- false | true | table (semantic overrides or pattern rules)
+        icons = false, -- false | true | table (semantic/site overrides or { pattern, icon, kind?, priority?, highlight? } rules)
     },
     mermaid = {
         enabled = 'auto', -- 'auto' | true | false

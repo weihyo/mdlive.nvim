@@ -123,6 +123,21 @@ local function find_link_at(buf, row, col)
                 }
                 return
             end
+            if (t == 'uri_autolink' or t == 'email_autolink') and sr == er and col >= sc and col < ec then
+                local raw = vim.treesitter.get_node_text(node, buf)
+                if #raw >= 3 and raw:sub(1, 1) == '<' and raw:sub(-1) == '>' then
+                    local inner = raw:sub(2, -2)
+                    found = {
+                        row = sr,
+                        col = sc,
+                        end_col = ec,
+                        text = inner,
+                        destination = t == 'email_autolink' and ('mailto:' .. inner) or inner,
+                        is_image = false,
+                    }
+                end
+                return
+            end
             for child in node:iter_children() do
                 walk(child)
             end

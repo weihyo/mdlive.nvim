@@ -365,7 +365,8 @@ test('inline.classify_link and resolve_link_icon use one cohesive system without
     eq({ nil, nil }, resolve('#1-系统全局', false, true))
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('GLOSSARY.md', false, true))
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('./README.md#usage', false, true))
-    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true))
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://example.com', false, true))
+    eq({ ' ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true))
     eq({ '󰇮 ', 'MdLiveLinkIcon' }, resolve('mailto:hi@example.com', false, true))
     eq({ '󰌹 ', 'MdLiveLinkIcon' }, resolve('obsidian://open', false, true))
     eq({ '󰥶 ', 'MdLiveImageIcon' }, resolve('arch.png', true, true))
@@ -399,6 +400,57 @@ test('inline.classify_link and resolve_link_icon use one cohesive system without
     eq({ 'L ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true, custom_provider))
     eq({ nil, nil }, resolve('#1-系统全局', false, true, custom_provider))
     eq({ { 'file', './README.md' }, { 'link', 'https://neovim.io' } }, calls)
+end)
+
+test('inline.resolve_link_icon matches built-in sites, rule kinds, overrides, and URL boundaries', function()
+    local function resolve(dest, is_image, icons_cfg)
+        local icon, hl = inline.resolve_link_icon(dest, is_image or false, { icons = icons_cfg }, 'auto')
+        return { icon, hl }
+    end
+
+    -- Built-in websites match domains, subdomains, ports, and uppercase hosts.
+    eq({ '󰊤 ', 'MdLiveLinkIcon' }, resolve('https://github.com/weihyo/mdlive.nvim', false, true))
+    eq({ '󰊤 ', 'MdLiveLinkIcon' }, resolve('https://docs.github.com:443/en', false, true))
+    eq({ '󰊤 ', 'MdLiveLinkIcon' }, resolve('HTTPS://WWW.GitHub.COM/org/repo', false, true))
+    eq({ '󰗃 ', 'MdLiveLinkIcon' }, resolve('https://youtu.be/abc', false, true))
+    eq({ '󰗃 ', 'MdLiveLinkIcon' }, resolve('https://music.youtube.com/watch?v=1', false, true))
+    eq({ '󰖬 ', 'MdLiveLinkIcon' }, resolve('https://en.wikipedia.org/wiki/Lua', false, true))
+
+    -- Host-boundary matching avoids false positives and never hijacks images.
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://evilgithub.com/repo', false, true))
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://github.com.evil.com/repo', false, true))
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://example.com/foo.github.com', false, true))
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://matrix.com/room', false, true))
+    eq({ '󰥶 ', 'MdLiveImageIcon' }, resolve('https://github.com/logo.png', true, true))
+
+    -- Site overrides, fallback disabling, suppression, and generic web fallback.
+    eq({ 'GH ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, { github = 'GH ' }))
+    eq(
+        { '󰊤 ', 'DiagnosticOk' },
+        resolve('https://github.com/a/b', false, { github = { highlight = 'DiagnosticOk' } })
+    )
+    eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, { github = false }))
+    eq({ nil, nil }, resolve('https://github.com/a/b', false, { github = { icon = false } }))
+    eq({ '󰊤 ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, { web = 'W ' }))
+    eq({ 'W ', 'MdLiveLinkIcon' }, resolve('https://example.com', false, { web = 'W ' }))
+    eq({ 'GH ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, { web = false, github = 'GH ' }))
+    eq({ nil, nil }, resolve('https://neovim.io', false, { web = false, github = 'GH ' }))
+
+    -- Rule kinds ('url', 'prefix', 'suffix', 'pattern') and default #pattern priority.
+    local custom = {
+        corp = { pattern = 'corp%.example', kind = 'url', icon = 'C ' },
+        corp_docs = { pattern = 'corp%.example/docs', kind = 'url', icon = 'D ', highlight = 'DiagnosticInfo' },
+        local_docs = { pattern = 'docs/', kind = 'prefix', icon = 'B ' },
+        pdf = { pattern = '.pdf', kind = 'suffix', icon = 'P ' },
+        short_gh = { pattern = 'github', icon = 'G ' },
+    }
+    eq({ 'C ', 'MdLiveLinkIcon' }, resolve('https://corp.example/app', false, custom))
+    eq({ 'D ', 'DiagnosticInfo' }, resolve('https://corp.example/docs/guide', false, custom))
+    eq({ 'B ', 'MdLiveLinkIcon' }, resolve('docs/api.md', false, custom))
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('src/docs/api.md', false, custom))
+    eq({ 'P ', 'MdLiveLinkIcon' }, resolve('paper.pdf', false, custom))
+    eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('paper.pdf.md', false, custom))
+    eq({ 'G ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, custom))
 end)
 
 if #failures > 0 then
