@@ -42,7 +42,7 @@ Defaults follow a restrained Codex-inspired terminal aesthetic that works out of
 
 - Neovim >= 0.13.0 (with the bundled `markdown` and `markdown_inline` Tree-sitter parsers)
 - Optional: `curl` and LuaJIT Neovim if you install the Meruni Mermaid module
-- Optional: `mini.icons` or `nvim-web-devicons` if you enable `code.icons` or `link.icons`
+- Optional: `mini.icons` or `nvim-web-devicons` if you enable `code.icons`, and a Nerd Font if you enable `code.icons` or `link.icons`
 
 ## Installation
 
@@ -126,7 +126,7 @@ require('mdlive').setup({
         enabled = true,
         hide_destination = true,
         url_hyperlink = true,
-        icons = false,
+        icons = false, -- false | true | table (semantic overrides or pattern rules)
     },
     mermaid = {
         enabled = 'auto', -- 'auto' | true | false

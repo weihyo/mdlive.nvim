@@ -77,42 +77,185 @@ local function add_hl(entry, start_col, end_col, hl_group, priority)
     end
 end
 
+-- Built-in unified Material Design Nerd Font link icons (all share MdLiveLinkIcon / MdLiveImageIcon).
+-- In-document anchors (#heading) default to false so TOC lists stay clean and visually distinct.
+local default_link_icons = {
+    web = '󰖟 ',
+    file = '󰈙 ',
+    anchor = false,
+    email = '󰇮 ',
+    image = '󰥶 ',
+    uri = '󰌹 ',
+}
+
+---@param dest string?
+---@return string
+local function normalize_dest(dest)
+    local trimmed = (dest or ''):match('^%s*(.-)%s*$') or ''
+    if trimmed:sub(1, 1) == '<' and trimmed:sub(-1) == '>' and #trimmed >= 2 then
+        trimmed = trimmed:sub(2, -2)
+    end
+    return trimmed
+end
+
+---@alias mdlive.LinkKind 'image'|'anchor'|'web'|'email'|'file'|'uri'|'none'
+
+---Classify a Markdown link destination into a semantic kind and normalized target path/URI.
+---@param dest string?
+---@param is_image? boolean
+---@return mdlive.LinkKind, string
+function M.classify_link(dest, is_image)
+    local trimmed = normalize_dest(dest)
+    if is_image then
+        return 'image', trimmed
+    end
+    if trimmed == '' then
+        return 'none', ''
+    end
+    if trimmed:sub(1, 1) == '#' then
+        return 'anchor', trimmed
+    end
+    local scheme = trimmed:match('^([%a][%w+.-]*):')
+    if scheme then
+        local lower = scheme:lower()
+        if (lower == 'http' or lower == 'https') and trimmed:match('^[^:]+://') then
+            return 'web', trimmed
+        end
+        if lower == 'mailto' then
+            return 'email', trimmed
+        end
+        if lower == 'file' then
+            local path = trimmed:gsub('^[^:]+://', ''):gsub('[#?].*$', '')
+            if path == '' then
+                return 'none', ''
+            end
+            return 'file', path
+        end
+        -- Windows drive paths (e.g. C:/docs/a.md) are local files, not URI schemes.
+        if #scheme == 1 and trimmed:match('^[%a]:[/\\]') then
+            local path = trimmed:gsub('[#?].*$', '')
+            return 'file', path
+        end
+        return 'uri', trimmed
+    end
+    if trimmed:sub(1, 1) == '?' then
+        return 'uri', trimmed
+    end
+    local path = trimmed:gsub('[#?].*$', '')
+    if path == '' then
+        return 'none', ''
+    end
+    return 'file', path
+end
+
+---@param spec any
+---@param default_hl string
+---@return boolean handled, string?, string?
+local function resolve_icon_spec(spec, default_hl)
+    if spec == nil then
+        return false, nil, nil
+    end
+    if spec == false or spec == '' then
+        return true, nil, nil
+    end
+    if type(spec) == 'string' then
+        return true, spec, default_hl
+    end
+    if type(spec) == 'table' then
+        if spec.icon == false or spec.icon == '' then
+            return true, nil, nil
+        end
+        if type(spec.icon) == 'string' then
+            return true, spec.icon, spec.highlight or default_hl
+        end
+    end
+    return false, nil, nil
+end
+
 ---@param dest string
+---@param is_image boolean
 ---@param link_cfg table
 ---@param icon_provider any
 ---@return string?, string?
-local function resolve_link_icon(dest, link_cfg, icon_provider)
+function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
     if not link_cfg.icons then
         return nil, nil
     end
-    if type(link_cfg.icons) == 'table' then
-        local best_icon, best_hl, best_prio = nil, nil, -math.huge
-        for _, rule in pairs(link_cfg.icons) do
-            if type(rule) == 'table' and rule.pattern and dest:match(rule.pattern) then
-                local prio = rule.priority or 0
-                if prio > best_prio then
-                    best_icon = rule.icon
-                    best_hl = rule.highlight or 'MdLiveLinkIcon'
-                    best_prio = prio
+    local trimmed = normalize_dest(dest)
+    local kind, target = M.classify_link(trimmed, is_image)
+    if kind == 'none' then
+        return nil, nil
+    end
+    local default_hl = kind == 'image' and 'MdLiveImageIcon' or 'MdLiveLinkIcon'
+    local cfg_table = type(link_cfg.icons) == 'table' and link_cfg.icons or nil
+
+    if kind == 'image' then
+        if cfg_table and cfg_table.image ~= nil then
+            local spec = cfg_table.image
+            if not (type(spec) == 'table' and type(spec.pattern) == 'string') or trimmed:match(spec.pattern) then
+                local handled, icon, hl = resolve_icon_spec(spec, default_hl)
+                if handled then
+                    return icon, hl
                 end
             end
         end
-        if best_icon then
-            return best_icon, best_hl
+        local _, icon, hl = resolve_icon_spec(default_link_icons.image, default_hl)
+        return icon, hl
+    end
+
+    if cfg_table then
+        -- 1. Pattern rules take highest precedence (deterministic tie-breaking by key name).
+        local best_rule, best_prio, best_key = nil, -math.huge, nil
+        for key, rule in pairs(cfg_table) do
+            if type(rule) == 'table' and type(rule.pattern) == 'string' and trimmed:match(rule.pattern) then
+                local prio = rule.priority or 0
+                local kname = tostring(key)
+                if prio > best_prio or (prio == best_prio and (best_key == nil or kname < best_key)) then
+                    best_rule = rule
+                    best_prio = prio
+                    best_key = kname
+                end
+            end
+        end
+        if best_rule then
+            local handled, icon, hl = resolve_icon_spec(best_rule, default_hl)
+            if handled then
+                return icon, hl
+            end
+        end
+
+        -- 2. Explicit semantic overrides (web, file, anchor, email, uri) when not a pattern rule.
+        local kind_override = cfg_table[kind]
+        if
+            kind_override ~= nil and not (type(kind_override) == 'table' and type(kind_override.pattern) == 'string')
+        then
+            local handled, icon, hl = resolve_icon_spec(kind_override, default_hl)
+            if handled then
+                return icon, hl
+            end
         end
     end
-    local kind = (dest:match('^https?://') or dest:match('^mailto:')) and 'link' or 'file'
-    local icon, hl = icons.resolve(icon_provider, kind, dest)
-    if icon then
-        return icon .. ' ', hl or 'MdLiveLinkIcon'
+
+    -- 3. Custom icon_provider function (never implicitly fall through to mini.icons / devicons).
+    if type(icon_provider) == 'function' and kind ~= 'anchor' then
+        local provider_kind = kind == 'file' and 'file' or 'link'
+        local icon, hl = icons.resolve(icon_provider, provider_kind, target)
+        if type(icon) == 'string' and icon ~= '' then
+            local text = icon:match('%s$') and icon or (icon .. ' ')
+            return text, hl or default_hl
+        end
     end
-    return nil, nil
+
+    -- 4. Unified built-in semantic icon fallback.
+    local _, icon, hl = resolve_icon_spec(default_link_icons[kind], default_hl)
+    return icon, hl
 end
 
 ---@param dest string
 ---@return boolean
 local function is_clickable_url(dest)
-    return dest:match('^https?://') ~= nil or dest:match('^file://') ~= nil or dest:match('^mailto:') ~= nil
+    local lower = dest:lower()
+    return lower:match('^https?://') ~= nil or lower:match('^file://') ~= nil or lower:match('^mailto:') ~= nil
 end
 
 ---@param highlights mdlive.InlineHighlight[]
@@ -378,8 +521,9 @@ function M.analyze(buf, parser, start_row, end_row, config)
                         hl_group = 'MdLiveLink',
                         priority = 115,
                     }
-                    if config.link.url_hyperlink and not is_image and is_clickable_url(dest_text) then
-                        link_opts.url = dest_text
+                    local url_target = normalize_dest(dest_text)
+                    if config.link.url_hyperlink and not is_image and is_clickable_url(url_target) then
+                        link_opts.url = url_target
                     end
                     marks[#marks + 1] = {
                         row = lr,
@@ -390,36 +534,20 @@ function M.analyze(buf, parser, start_row, end_row, config)
                         opts = link_opts,
                     }
                     add_hl(entry, ls, le, 'MdLiveLink', 115)
-                    if is_image then
-                        if config.link.icons then
-                            local img_icon = '󰥶 '
-                            marks[#marks + 1] = {
-                                row = lr,
-                                col = ls,
-                                conceal = true,
-                                inline_insert = true,
-                                opts = {
-                                    virt_text = { { img_icon, 'MdLiveImageIcon' } },
-                                    virt_text_pos = 'inline',
-                                },
-                            }
-                            add_adj(entry, ls, ls, width.display_width(img_icon), img_icon, 'MdLiveImageIcon')
-                        end
-                    else
-                        local icon_text, icon_hl = resolve_link_icon(dest_text, config.link, config.icon_provider)
-                        if icon_text then
-                            marks[#marks + 1] = {
-                                row = lr,
-                                col = ls,
-                                conceal = true,
-                                inline_insert = true,
-                                opts = {
-                                    virt_text = { { icon_text, icon_hl } },
-                                    virt_text_pos = 'inline',
-                                },
-                            }
-                            add_adj(entry, ls, ls, width.display_width(icon_text), icon_text, icon_hl)
-                        end
+                    local icon_text, icon_hl =
+                        M.resolve_link_icon(dest_text, is_image, config.link, config.icon_provider)
+                    if icon_text then
+                        marks[#marks + 1] = {
+                            row = lr,
+                            col = ls,
+                            conceal = true,
+                            inline_insert = true,
+                            opts = {
+                                virt_text = { { icon_text, icon_hl } },
+                                virt_text_pos = 'inline',
+                            },
+                        }
+                        add_adj(entry, ls, ls, width.display_width(icon_text), icon_text, icon_hl)
                     end
                 end
             end

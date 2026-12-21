@@ -61,6 +61,10 @@ Call `require('mdlive').setup(opts)` with any subset of options:
   `'truncate'` (single-line `'…'`), or `'compact'`.
 - `table.min_column_width`: minimum column width before falling back to compact (default `6`).
 - `link.url_hyperlink`: emit Neovim 0.13 OSC 8 `url` extmarks (default `true`).
+- `link.icons`: `false` (default), `true` (unified built-in icons for `web`,
+  `file`, `email`, `image`, and `uri`; in-document `#anchor` links omitted by
+  default), or a table of semantic overrides and/or `{ pattern, icon, ... }`
+  rules.
 - `mermaid.enabled`: `'auto'` (default), `true`, or `false`.
 - `icon_provider`: `'auto'`, `false`, or `fun(kind, key): icon?, hl?`.
 
