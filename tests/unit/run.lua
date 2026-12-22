@@ -453,6 +453,45 @@ test('inline.resolve_link_icon matches built-in sites, rule kinds, overrides, an
     eq({ 'G ', 'MdLiveLinkIcon' }, resolve('https://github.com/a/b', false, custom))
 end)
 
+test('YouTube presets match only supported domains and preserve overrides', function()
+    local function resolve(dest, icons_cfg)
+        local icon, hl = inline.resolve_link_icon(dest, false, { icons = icons_cfg or true }, 'auto')
+        return { icon, hl }
+    end
+    local youtube = { '󰗃 ', 'MdLiveLinkIcon' }
+    local web = { '󰖟 ', 'MdLiveLinkIcon' }
+    local embed = 'https://www.youtube-nocookie.com/embed/abc'
+    eq(youtube, resolve('HTTPS://MUSIC.YouTube.COM:443/watch?v=abc'))
+    eq(youtube, resolve(embed))
+    eq(youtube, resolve('https://www.youtubekids.com/watch'))
+    eq(youtube, resolve('https://youtu.be/abc'))
+    for _, dest in ipairs({
+        'https://youtube-example.com/watch',
+        'https://www.youtubeexample.com/watch',
+        'https://notyoutube.com/watch',
+        'https://youtube.com.example.test/watch',
+        'https://youtube-nocookie.com.example.test/embed/abc',
+        'https://example.test/?site=youtube.com',
+    }) do
+        eq(web, resolve(dest), dest)
+    end
+
+    eq(web, resolve(embed, { youtube = false }))
+    eq({ 'YT ', 'MdLiveLinkIcon' }, resolve(embed, { youtube = 'YT ' }))
+    eq({ '󰗃 ', 'DiagnosticOk' }, resolve(embed, { youtube = { highlight = 'DiagnosticOk' } }))
+    eq({}, resolve(embed, { youtube = { icon = false } }))
+    eq(
+        { 'YT ', 'MdLiveLinkIcon' },
+        resolve(embed, {
+            youtube = 'YT ',
+            other = { pattern = 'https://', kind = 'prefix', icon = 'Other ', priority = 16 },
+        })
+    )
+    local custom = { youtube = { pattern = 'video%.example%.test', kind = 'url', icon = 'Custom ' } }
+    eq(web, resolve(embed, custom))
+    eq({ 'Custom ', 'MdLiveLinkIcon' }, resolve('https://video.example.test/watch', custom))
+end)
+
 if #failures > 0 then
     io.stderr:write(table.concat(failures, '\n\n') .. '\n')
     vim.cmd('cquit 1')
