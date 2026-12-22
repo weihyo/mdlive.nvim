@@ -538,6 +538,19 @@ function M.attach(buf, win)
             local hi = math.max(first, new_last - 1)
             state.dirty_ranges[#state.dirty_ranges + 1] = { first, hi }
         end,
+        -- A reload replaces the text and extmarks, but keeps the buffer and its listeners.
+        on_reload = vim.schedule_wrap(function(_, target)
+            if buffers[target] ~= state then
+                return
+            end
+            if not M.should_attach(target) then
+                M.detach(target)
+                return
+            end
+            state.display:clear()
+            state.full_dirty = true
+            M.render(target, nil, true)
+        end),
         on_detach = function(_, target)
             if buffers[target] == state then
                 M.detach(target)
