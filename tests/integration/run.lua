@@ -235,6 +235,30 @@ test('inserting lines shifts cached row indices cleanly without orphaned extmark
     assert(not has_virt_text(extmarks(buf, 4), '•'), 'shifted row anti-conceals on cursor enter')
 end)
 
+test('autoread keeps rendering after an external rewrite', function()
+    local path = vim.fn.tempname() .. '.md'
+    vim.fn.writefile({ 'intro', '- old' }, path)
+    vim.cmd.edit(vim.fn.fnameescape(path))
+    local buf = vim.api.nvim_get_current_buf()
+    buffers[#buffers + 1] = buf
+    vim.bo[buf].autoread = true
+    vim.bo[buf].filetype = 'markdown'
+    assert(has_virt_text(extmarks(buf, 1), '•'))
+
+    vim.fn.writefile({ 'intro', 'plain', '- new item' }, path)
+    vim.cmd.checktime()
+    vim.fn.delete(path)
+    eq('plain', vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1], 'file was reloaded')
+    assert(
+        vim.wait(500, function()
+            return has_virt_text(extmarks(buf, 2), '•')
+        end),
+        'new list item rendered after reload'
+    )
+    assert(not has_virt_text(extmarks(buf, 1), '•'), 'old bullet removed')
+    eq(2, vim.wo.conceallevel)
+end)
+
 test('window conceallevel is saved and restored per window without leaking to non-markdown buffers', function()
     local plain = make_buf({ 'plain text' }, 'text')
     local md = make_buf({ '- item', 'tail' }, 'markdown')
