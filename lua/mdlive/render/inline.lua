@@ -106,7 +106,13 @@ local default_site_icons = {
     twitter = { icon = ' ', pattern = 'twitter%.com', kind = 'url' },
     wikipedia = { icon = '󰖬 ', pattern = 'wikipedia%.org', kind = 'url' },
     x = { icon = ' ', pattern = 'x%.com', kind = 'url' },
-    youtube = { icon = '󰗃 ', pattern = 'youtube[^.]*%.com', kind = 'url' },
+    youtube = {
+        icon = '󰗃 ',
+        pattern = 'youtube%.com',
+        alternate_url_patterns = { 'youtube%-nocookie%.com', 'youtubekids%.com' },
+        kind = 'url',
+        priority = 17, -- Preserve the old pattern-length priority for preset overrides.
+    },
     youtube_short = { icon = '󰗃 ', pattern = 'youtu%.be', kind = 'url' },
 }
 
@@ -210,15 +216,26 @@ end
 
 ---@param dest string
 ---@param rule table
+---@param alternate_url_patterns? string[]
 ---@return boolean
-local function match_rule(dest, rule)
+local function match_rule(dest, rule, alternate_url_patterns)
     local pattern = rule.pattern
     if type(pattern) ~= 'string' or pattern == '' then
         return false
     end
     local rkind = rule.kind
     if rkind == 'url' then
-        return match_url_pattern(dest, pattern)
+        if match_url_pattern(dest, pattern) then
+            return true
+        end
+        if alternate_url_patterns then
+            for _, alternate in ipairs(alternate_url_patterns) do
+                if match_url_pattern(dest, alternate) then
+                    return true
+                end
+            end
+        end
+        return false
     end
     if rkind == 'prefix' then
         return dest:sub(1, #pattern) == pattern
@@ -235,7 +252,7 @@ end
 local function pick_matching_rule(dest, rules)
     local best_rule, best_prio, best_key = nil, -math.huge, nil
     for key, rule in pairs(rules) do
-        if match_rule(dest, rule) then
+        if match_rule(dest, rule, rule.alternate_url_patterns) then
             local prio = rule.priority ~= nil and rule.priority or #rule.pattern
             local kname = tostring(key)
             if prio > best_prio or (prio == best_prio and (best_key == nil or kname < best_key)) then
@@ -337,6 +354,7 @@ function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
                 if type(spec) == 'string' then
                     user_rules[key] = {
                         pattern = preset.pattern,
+                        alternate_url_patterns = preset.alternate_url_patterns,
                         kind = preset.kind,
                         priority = preset.priority,
                         icon = spec,
@@ -349,6 +367,7 @@ function M.resolve_link_icon(dest, is_image, link_cfg, icon_provider)
                     if icon == false or type(icon) == 'string' then
                         user_rules[key] = {
                             pattern = preset.pattern,
+                            alternate_url_patterns = preset.alternate_url_patterns,
                             kind = spec.kind ~= nil and spec.kind or preset.kind,
                             priority = spec.priority ~= nil and spec.priority or preset.priority,
                             icon = icon,
