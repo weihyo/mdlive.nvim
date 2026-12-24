@@ -176,7 +176,8 @@ local function apply_win_options(win, buf)
     end
     if not state.active then
         if vim.wo[win].conceallevel < 2 then
-            vim.wo[win].conceallevel = 2
+            -- Keep the window's defaults intact for other buffers opened here.
+            vim.wo[win][0].conceallevel = 2
         end
         state.active = true
     end
@@ -190,8 +191,8 @@ local function restore_win_options(win)
     end
     win_states[win] = nil
     if vim.api.nvim_win_is_valid(win) and state.active then
-        vim.wo[win].conceallevel = state.conceallevel
-        vim.wo[win].concealcursor = state.concealcursor
+        vim.wo[win][0].conceallevel = state.conceallevel
+        vim.wo[win][0].concealcursor = state.concealcursor
     end
 end
 
@@ -595,8 +596,9 @@ function M.attach(buf, win)
         M.render(buf, args.win, true)
     end)
 
-    on({ 'BufLeave' }, function(args)
-        if args.win and vim.api.nvim_win_is_valid(args.win) then
+    -- BufLeave also fires when focus moves to a sidebar while this window stays visible.
+    on({ 'BufWinLeave' }, function(args)
+        if win_states[args.win] and win_states[args.win].buf == buf then
             restore_win_options(args.win)
         end
     end)
@@ -683,6 +685,18 @@ function M.setup(config)
     vim.api.nvim_clear_autocmds({ group = global_augroup })
 
     -- Global window/tab/filetype listeners.
+    -- BufWinLeave is skipped when another split still displays the old buffer.
+    vim.api.nvim_create_autocmd('BufWinEnter', {
+        group = global_augroup,
+        callback = function(args)
+            local state = win_states[args.win]
+            if state and state.buf ~= args.buf then
+                -- Neovim has already loaded the new buffer's window-local options.
+                win_states[args.win] = nil
+            end
+        end,
+    })
+
     vim.api.nvim_create_autocmd('FileType', {
         group = global_augroup,
         callback = function(args)
