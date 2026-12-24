@@ -268,6 +268,19 @@ test('window conceallevel is saved and restored per window without leaking to no
     manager.render(md, 0, true)
     eq(2, vim.wo[0].conceallevel, 'markdown window enables conceallevel=2')
 
+    local win = vim.api.nvim_get_current_win()
+    local sidebar = vim.api.nvim_open_win(plain, false, { split = 'left' })
+    vim.api.nvim_set_current_win(sidebar)
+    eq(2, vim.wo[win].conceallevel, 'visible markdown keeps conceal when another window gains focus')
+    vim.wo[sidebar].conceallevel = 0
+    vim.api.nvim_set_current_buf(md)
+    eq(2, vim.wo[sidebar].conceallevel, 'second view renders the same markdown buffer')
+    vim.api.nvim_set_current_buf(plain)
+    eq(0, vim.wo[sidebar].conceallevel, 'replacing one view restores its window options')
+    eq(2, vim.wo[win].conceallevel, 'the remaining view still conceals markdown')
+    vim.api.nvim_set_current_win(win)
+    vim.api.nvim_win_close(sidebar, true)
+
     mdlive.disable(md)
     eq(0, vim.wo[0].conceallevel, 'disable restores original conceallevel')
 
