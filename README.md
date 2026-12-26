@@ -200,7 +200,7 @@ make terminal  # real PTY screen, anti-conceal, narrow split, inspect float, and
 make fmt       # format Lua and Python files with stylua and ruff
 ```
 
-### Social preview
+### Social preview and README screenshots
 
 On Linux or macOS, use Neovim 0.13+ with LuaJIT, Python 3.11+ and npm.
 In a Python virtual environment, set up the optional tooling once:
@@ -208,7 +208,7 @@ In a Python virtual environment, set up the optional tooling once:
 ```sh
 python3 -m pip install playwright
 python3 -m playwright install chromium
-npm install --prefix scripts/promo --no-save --no-package-lock @xterm/xterm@6.0.0
+npm ci --prefix scripts/promo --ignore-scripts
 curl -fsSL https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip -o scripts/promo/fonts.zip
 unzip -oq scripts/promo/fonts.zip MapleMono-NF-Regular.ttf MapleMono-NF-Bold.ttf -d scripts/promo/fonts
 rm scripts/promo/fonts.zip
@@ -217,12 +217,23 @@ make install  # explicitly install the pinned Meruni module
 
 Run `make promo` to write `build/promo/social-preview.png` (1280 × 640)
 and `build/promo/social-preview@2x.png` (2560 × 1280).
+The same run generates `hero.png`, `compare-dark.png` and `compare-light.png`
+in that directory. The comparison captures both sides of a real Neovim split
+with the cursor on the same checklist item in each theme.
 Set `CHROMIUM` to an existing browser executable to skip the browser download.
 The command replays dark notes on the left and a light pipeline on the right.
 It uses two real Neovim PTY sessions in xterm.js and captures
 the local card in Chromium. It does not upload anything. Edit the Markdown
 fixtures in `scripts/promo/` for content, `init.lua` for editor settings and
 `card.html` for layout and individual window shadows.
+
+The [screenshots workflow](.github/workflows/screenshots.yml) runs on relevant
+changes to `main` or manually. Download the `mdlive-screenshots` artifact within
+14 days and review both themes. To publish, copy only `hero.png`,
+`compare-dark.png` and `compare-light.png` into `mdlive.nvim/` in a checkout
+of [weihyo/images](https://github.com/weihyo/images) and commit them together.
+The workflow has read-only repository access. GitHub social preview uploads
+remain separate.
 
 ## License
 

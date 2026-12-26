@@ -33,6 +33,17 @@ header::before {content:"";position:absolute;left:14px;top:12px;width:10px;heigh
  border-radius:50%;background:#f36c60;box-shadow:17px 0 #f6bf50,34px 0 #63c45b}
 section {margin:13px 14px 9px;overflow:hidden}
 .xterm {transform-origin:top left}
+body.hero {width:1024px}
+.hero main,.hero footer {display:none}
+.hero #notes {left:36px}
+.hero #pipeline {left:425px}
+body.compare {background:#e6ecf2}
+body.compare.dark {background:#0d1117}
+.compare main,.compare footer,.compare #pipeline {display:none}
+.compare #notes {left:24px;top:22px;width:1232px}
+.compare.light #notes {background:#fcfaf6;color:#546071}
+.compare.light #notes header {background:#efede8}
+.compare #notes header {font-size:14px}
 </style>
 <main><b>NEOVIM 0.13+</b><h1>mdlive.nvim</h1><p>Live Markdown,<br>right in your buffer.</p></main>
 <footer>github.com/weihyo/mdlive.nvim</footer>
@@ -49,7 +60,7 @@ async function replay({id, rows, cols, data}) {
   await new Promise(done => term.write(Uint8Array.from(atob(data), c=>c.charCodeAt(0)), done));
   const screen = node.querySelector('.xterm-screen');
   const scaleX = node.clientWidth / screen.clientWidth;
-  const height = id === "pipeline" ? 508 : 494;
+  const height = document.body.classList.contains("compare") ? 540 : id === "pipeline" ? 508 : 494;
   node.style.height = height+'px';
   term.element.style.transform = 'scale('+scaleX+','+(height / screen.clientHeight)+')';
   await new Promise(done => requestAnimationFrame(()=>requestAnimationFrame(done)));

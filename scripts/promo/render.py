@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "tests/pty"))
 from run import PtySession  # noqa: E402
 
 
-def capture(page, name, rows, cols):
+def capture(page, name, rows, cols, *, theme=None):
     pipeline = name == "pipeline"
     session = PtySession(
         [
@@ -31,7 +31,9 @@ def capture(page, name, rows, cols):
     )
     try:
         session.pump(0.5)
-        session.send(f":lua Promo({str(not pipeline).lower()})\r", wait=0.4)
+        command = "Compare" if theme else "Promo"
+        dark = theme == "dark" if theme else not pipeline
+        session.send(f":lua {command}({str(dark).lower()})\r", wait=0.4)
         if pipeline:
             session.send(":MdLive inspect\r", wait=0.25)
         if session.process.poll() is not None:
@@ -39,7 +41,7 @@ def capture(page, name, rows, cols):
         screen = page.evaluate(
             "replay",
             dict(
-                id=name,
+                id="notes" if theme else name,
                 rows=rows,
                 cols=cols,
                 data=base64.b64encode(session.output).decode(),
@@ -58,6 +60,16 @@ def capture(page, name, rows, cols):
                 ":MdLive inspect",
             )
         )
+        if theme:
+            expected = (
+                "SOURCE",
+                "[guide](README.md)",
+                "☑ Style links",
+                "┌─ lua",
+                "booktabs",
+            )
+            if screen.count("- [x] Reveal the current line") != 2:
+                raise RuntimeError(f"Missing cursor anti-conceal in {theme}: {screen}")
         status = screen.splitlines()[-1]
         if not all(item in status for item in ("NORMAL", f"{name}.md", "mdlive: on")):
             raise RuntimeError(f"Missing Neovim status line in {name}: {screen}")
@@ -98,6 +110,21 @@ def main():
         target = out / "social-preview.png"
         target.write_bytes(png)
         print(target)
+        page.evaluate("document.body.className = 'hero'")
+        page.screenshot(
+            path=out / "hero.png", clip={"x": 0, "y": 0, "width": 1024, "height": 640}
+        )
+        for theme in ("dark", "light"):
+            page.reload()
+            page.evaluate(
+                """theme => {
+                document.body.className = 'compare ' + theme
+                document.querySelector('#notes header').textContent = 'Markdown source    /    mdlive.nvim'
+            }""",
+                theme,
+            )
+            capture(page, "example", 27, 133, theme=theme)
+            page.screenshot(path=out / f"compare-{theme}.png")
         browser.close()
 
 
