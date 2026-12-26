@@ -68,18 +68,3 @@ function _G.PromoState()
     local st = require('mdlive').status()
     return st.attached and st.enabled and 'mdlive: on' or 'mdlive: off'
 end
-
--- Keep the raw copy in a separate scratch buffer without renderer extmarks.
-function _G.Compare(dark)
-    Promo(dark)
-    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-    local rendered = vim.api.nvim_get_current_win()
-    vim.cmd('leftabove vnew')
-    vim.bo.buftype = 'nofile'
-    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-    vim.wo.statusline = '%#PromoMode# SOURCE %*  example.md'
-    vim.api.nvim_set_hl(0, 'StatusLineNC', { link = 'StatusLine' })
-    vim.api.nvim_set_hl(0, 'WinSeparator', { fg = dark and '#354152' or '#ccd4df' })
-    vim.api.nvim_set_current_win(rendered)
-    vim.cmd('redraw!')
-end
