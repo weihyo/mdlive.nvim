@@ -453,6 +453,7 @@ function M.plan_cell(cell, target_width, mode, default_hl)
     local used = 0
     local cut_byte = cell.content_start
     local rest = {}
+    local all_consumed = true
 
     for idx, seg in ipairs(segments) do
         if used + seg.width <= line1_limit then
@@ -464,6 +465,7 @@ function M.plan_cell(cell, target_width, mode, default_hl)
                     used = used + seg.width
                     cut_byte = seg.byte_end
                 else
+                    all_consumed = false
                     cut_byte = seg.byte_start
                     for j = idx, #segments do
                         rest[#rest + 1] = segments[j]
@@ -471,6 +473,7 @@ function M.plan_cell(cell, target_width, mode, default_hl)
                     break
                 end
             else
+                all_consumed = false
                 local avail = line1_limit - used
                 local head, tail, head_w = split_text(seg.text, avail, used == 0)
                 if head ~= '' then
@@ -508,6 +511,10 @@ function M.plan_cell(cell, target_width, mode, default_hl)
             truncated = true,
             extra_lines = {},
         }
+    end
+
+    if all_consumed then
+        cut_byte = cell.content_end
     end
 
     return {

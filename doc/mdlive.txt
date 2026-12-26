@@ -63,7 +63,10 @@ Call `require('mdlive').setup(opts)` with any subset of options (see
   `overflow = 'wrap'|'truncate'|'compact', min_column_width = 6,`
   `column_gap = 2, cell_padding = 1, row_separator = true }`.
 - `inline_code`: `{ enabled = true, background = false }`.
-- `link.enabled` (boolean, default `true`): enable link rendering.
+- `link.enabled` (boolean, default `true`): enable inline link and image label
+  rendering (images with empty alt text fall back to a short target label;
+  terminal pixel image rendering is out of scope—pair with `snacks.image` or
+  `image.nvim`).
 - `link.hide_destination` (boolean, default `true`): conceal URL target text.
 - `link.url_hyperlink`: emit Neovim 0.13 OSC 8 `url` extmarks (default `true`).
 - `link.icons`: `false` (default), `true` (unified built-in icons for `web`,
