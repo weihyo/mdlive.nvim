@@ -91,7 +91,7 @@ See `:help mdlive-config` ([doc/mdlive.txt](doc/mdlive.txt)) or [lua/mdlive/conf
 ## Documentation
 
 - **User reference**: [Vim help (`:help mdlive`)](doc/mdlive.txt) · [Default options](lua/mdlive/config.lua) · [Changelog](CHANGELOG.md)
-- **Extending & development**: [Custom node renderers (`:help mdlive-register`)](doc/mdlive.txt) · [Development and promo captures](docs/development.md)
+- **Extending & development**: [Custom node renderers (`:help mdlive-register`)](doc/mdlive.txt) · [Development and promo captures](docs/development.md) · [Pull request checks](AGENTS.md#contribution-workflow)
 
 ## Scope
 
