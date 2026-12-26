@@ -44,22 +44,27 @@ Plug mappings (no default keys are bound):
 ==============================================================================
 3. CONFIGURATION                                                *mdlive-config*
 
-Call `require('mdlive').setup(opts)` with any subset of options:
+Call `require('mdlive').setup(opts)` with any subset of options (see
+`lua/mdlive/config.lua` for the complete defaults table):
 
 - `enabled` (boolean, default `true`): initial global render state.
 - `filetypes` (string[], default `{'markdown'}`): attached filetypes.
 - `max_file_size` (integer, default `1048576`): skip buffers above this size.
 - `ignore` (fun(buf): boolean?): optional predicate to skip a buffer.
 - `debounce_ms` (integer, default `80`): trailing debounce for text edits.
-- `heading.style`: `'codex'` (default, keeps `#`) or `'block'`.
-- `list.bullet`: default `'•'`; `list.checkbox`: `{ unchecked = '☐', checked = '☑' }`.
-- `quote.bar`: default `'▎'`; `quote.callout`: default `true`.
-- `rule.style`: `'codex'` (`'———'`) or `'full'`.
-- `code.style`: `'box'` (default), `'minimal'`, or `'block'`.
-- `table.style`: `'codex'` (default booktabs rules) or `'grid'`.
-- `table.overflow`: `'wrap'` (default zero-`conceal_lines` cell wrapping),
-  `'truncate'` (single-line `'…'`), or `'compact'`.
-- `table.min_column_width`: minimum column width before falling back to compact (default `6`).
+- `anti_conceal`: `{ enabled = true, above = 0, below = 0, modes = {'n', 'c', 't'} }`.
+- `heading`: `{ enabled = true, style = 'codex'|'block', keep_hashes = true }`.
+- `list`: `{ enabled = true, bullet = '•',`
+  `checkbox = { unchecked = '☐', checked = '☑' } }`.
+- `quote`: `{ enabled = true, bar = '▎', callout = true }`.
+- `rule`: `{ enabled = true, style = 'codex'|'full' }` (`'———'` or full width).
+- `code`: `{ enabled = true, style = 'box'|'minimal'|'block', icons = false }`.
+- `table`: `{ enabled = true, style = 'codex'|'grid',`
+  `overflow = 'wrap'|'truncate'|'compact', min_column_width = 6,`
+  `column_gap = 2, cell_padding = 1, row_separator = true }`.
+- `inline_code`: `{ enabled = true, background = false }`.
+- `link.enabled` (boolean, default `true`): enable link rendering.
+- `link.hide_destination` (boolean, default `true`): conceal URL target text.
 - `link.url_hyperlink`: emit Neovim 0.13 OSC 8 `url` extmarks (default `true`).
 - `link.icons`: `false` (default), `true` (unified built-in icons for `web`,
   common websites such as `github`/`gitlab`/`neovim`/`youtube`/
@@ -69,7 +74,8 @@ Call `require('mdlive').setup(opts)` with any subset of options:
   falls back to `web`), and/or `{ pattern, icon, kind?, priority?, highlight?
   }` rules where `kind` is `'pattern'` (default), `'prefix'`, `'suffix'`, or
   `'url'` (host-boundary match) and `priority` defaults to `#pattern`.
-- `mermaid.enabled`: `'auto'` (default), `true`, or `false`.
+- `mermaid`: `{ enabled = 'auto'|true|false, cache_size = 128,`
+  `allow_warnings = false, notice = true }`.
 - `icon_provider`: `'auto'`, `false`, or `fun(kind, key): icon?, hl?`.
 
 ==============================================================================
@@ -86,6 +92,39 @@ Call `require('mdlive').setup(opts)` with any subset of options:
 - `require('mdlive').status(buf?)`
 - `require('mdlive').mermaid.install()`
 - `require('mdlive').mermaid.info(buf?)`
+
+Custom node renderers                                       *mdlive-register*
+
+Built-in renderers and external extensions share
+`require('mdlive').register(spec)`. Higher `priority` runs first (built-ins
+default to `50`; Mermaid uses `100`). Return `true` as the second value from
+`render` to fall through to lower-priority renderers: >lua
+
+    require('mdlive').register({
+        name = 'my.custom_rule',
+        node_types = { 'thematic_break' },
+        priority = 80,
+        match = function(ctx)
+            return ctx.available_width >= 20
+        end,
+        render = function(ctx)
+            return {
+                {
+                    row = ctx.start_row,
+                    col = 0,
+                    end_row = ctx.start_row,
+                    end_col = #(ctx.lines[1] or ''),
+                    conceal = true,
+                    opts = {
+                        conceal = '',
+                        virt_text = { { '═════════', 'MdLiveRule' } },
+                        virt_text_pos = 'inline',
+                    },
+                },
+            }, false
+        end,
+    })
+<
 
 ==============================================================================
 5. HIGHLIGHTS                                               *mdlive-highlights*
