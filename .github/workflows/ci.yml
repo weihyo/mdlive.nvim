@@ -13,6 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    uses: weihyo/workflows/.github/workflows/ci-scope.yml@v1
+    with:
+      docs-files: |
+        README.md
+        CHANGELOG.md
+        AGENTS.md
+
   actions-lint:
     uses: weihyo/workflows/.github/workflows/actions-lint.yml@v1
 
@@ -44,25 +52,22 @@ jobs:
           args: --check --skip-step arbitre
 
   test:
+    needs: scope
     name: Tests (${{ matrix.os }}, Neovim ${{ matrix.nvim }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            nvim: v0.13.0
-            nvim_dir: nvim-linux-x86_64
-          - os: ubuntu-latest
-            nvim: stable
-            nvim_dir: nvim-linux-x86_64
-          - os: macos-latest
-            nvim: stable
-            nvim_dir: nvim-macos-arm64
-          - os: windows-latest
-            nvim: v0.13.0
-            nvim_dir: nvim-win64
+        include: >-
+          ${{ fromJSON(needs.scope.outputs.scope == 'docs'
+            && '[{"os":"ubuntu-latest","nvim":"v0.13.0","nvim_dir":"nvim-linux-x86_64"}]'
+            || '[
+              {"os":"ubuntu-latest","nvim":"v0.13.0","nvim_dir":"nvim-linux-x86_64"},
+              {"os":"ubuntu-latest","nvim":"stable","nvim_dir":"nvim-linux-x86_64"},
+              {"os":"macos-latest","nvim":"stable","nvim_dir":"nvim-macos-arm64"},
+              {"os":"windows-latest","nvim":"v0.13.0","nvim_dir":"nvim-win64"}
+            ]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -113,3 +118,24 @@ jobs:
       - name: Run real PTY terminal tests
         if: runner.os != 'Windows'
         run: make terminal
+
+  gate:
+    name: CI
+    if: always()
+    needs: [scope, actions-lint, lint, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require a valid plan and every planned job
+        shell: bash
+        env:
+          SCOPE: ${{ needs.scope.outputs.scope }}
+          CLASSIFY: ${{ needs.scope.result }}
+          ACTIONS_LINT: ${{ needs.actions-lint.result }}
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          set -euo pipefail
+          [[ "$SCOPE" == full || ( "$GITHUB_EVENT_NAME" == pull_request && "$SCOPE" == docs ) ]]
+          [[ "$CLASSIFY" == success && "$ACTIONS_LINT" == success && "$LINT" == success && "$TEST" == success ]]
+          echo "Passed the $SCOPE plan." >> "$GITHUB_STEP_SUMMARY"
