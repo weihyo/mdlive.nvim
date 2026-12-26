@@ -31,11 +31,7 @@ Defaults follow a restrained Codex-inspired terminal aesthetic that works out of
 - **Optional Mermaid diagrams**: built-in [Meruni](https://github.com/weihyo/meruni) character diagram renderer registered through `mdlive.register()`. Installation is explicit (`:MdLive mermaid install`), verified by pinned SHA-256 checksums, requires no Node.js or browser, and falls back cleanly to the code block on narrow windows or syntax errors.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-light.png">
-    <img alt="Side-by-side Neovim 0.13 vertical split comparing raw Markdown source on the left with live mdlive.nvim rendering and single-line cursor anti-conceal on the right" src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/compare-dark.png" width="88%">
-  </picture>
+  <img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/mdlive-cursor.gif" width="840" alt="Moving the Neovim cursor onto a link, a task or a table row reveals its Markdown source. Moving away restores the rendered line.">
 </p>
 
 ## Requirements
@@ -202,7 +198,8 @@ make fmt       # format Lua and Python files with stylua and ruff
 
 ### Social preview and README screenshots
 
-On Linux or macOS, use Neovim 0.13+ with LuaJIT, Python 3.11+ and npm.
+On Linux or macOS, use Neovim 0.13+ with LuaJIT, Python 3.11+, npm,
+FFmpeg and ImageMagick (6 or 7).
 In a Python virtual environment, set up the optional tooling once:
 
 ```sh
@@ -217,9 +214,9 @@ make install  # explicitly install the pinned Meruni module
 
 Run `make promo` to write `build/promo/social-preview.png` (1280 × 640)
 and `build/promo/social-preview@2x.png` (2560 × 1280).
-The same run generates `hero.png`, `compare-dark.png` and `compare-light.png`
-in that directory. The comparison captures both sides of a real Neovim split
-with the cursor on the same checklist item in each theme.
+The same run generates `hero.png` and `mdlive-cursor.gif` in that directory.
+The GIF records cursor movements in a real Neovim session. Edit
+`scripts/promo/cursor/notes.md` and the key sequence in `render.py` together.
 Set `CHROMIUM` to an existing browser executable to skip the browser download.
 The command replays dark notes on the left and a light pipeline on the right.
 It uses two real Neovim PTY sessions in xterm.js and captures
@@ -229,8 +226,8 @@ fixtures in `scripts/promo/` for content, `init.lua` for editor settings and
 
 The [screenshots workflow](.github/workflows/screenshots.yml) runs on relevant
 changes to `main` or manually. Download the `mdlive-screenshots` artifact within
-14 days and review both themes. To publish, copy only `hero.png`,
-`compare-dark.png` and `compare-light.png` into `mdlive.nvim/` in a checkout
+14 days and review the loop and the hero. To publish, copy only `hero.png`
+and `mdlive-cursor.gif` into `mdlive.nvim/` in a checkout
 of [weihyo/images](https://github.com/weihyo/images) and commit them together.
 The workflow has read-only repository access. GitHub social preview uploads
 remain separate.

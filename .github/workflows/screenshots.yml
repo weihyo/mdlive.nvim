@@ -36,6 +36,8 @@ jobs:
           echo 'c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0  nvim.tar.gz' | sha256sum -c -
           tar -xzf nvim.tar.gz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg imagemagick
           python3 -m venv "$RUNNER_TEMP/preview"
           source "$RUNNER_TEMP/preview/bin/activate"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
@@ -52,6 +54,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mdlive-screenshots
-          path: build/promo/*.png
+          path: |
+            build/promo/hero.png
+            build/promo/mdlive-cursor.gif
+            build/promo/social-preview.png
+            build/promo/social-preview@2x.png
           if-no-files-found: error
           retention-days: 14
