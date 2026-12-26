@@ -26,4 +26,10 @@ For any change intended for commit, read [contribute](.agents/skills/contribute/
 
 - Write PRs in English. Link existing feature discussions or bug reports in the [PR description](.github/PULL_REQUEST_TEMPLATE.md).
 - Follow [Checks](#checks). Documentation-only edits still require `hk check --all --check`; validate `:helptags doc` when editing `doc/mdlive.txt`. Run the Unix terminal tests for rendering or runtime changes and a fresh `make install` when changing the pinned Meruni module.
-- Before merge, require every [CI](.github/workflows/ci.yml) job to pass on the latest PR head, including `Lint GitHub Actions`, `Format and lint` and the full Neovim test matrix on Linux, macOS and Windows. Start maintaining `CHANGELOG.md` once `v0.1.0` ships.
+- Before merge, require every [CI](.github/workflows/ci.yml) job to pass on the latest PR head, including `Lint GitHub Actions`, `Format and lint` and the full Neovim test matrix on Linux, macOS and Windows.
+
+## Releases
+
+- Follow the [0.x compatibility policy](README.md#installation). Use a minor release for new features or incompatible changes and a patch release for compatible fixes and performance improvements.
+- Treat documented setup options and defaults, Lua APIs (including custom renderers), commands, highlight groups, Neovim requirements, and Mermaid installation as public contracts. Document migration steps for breaking changes in [CHANGELOG.md](CHANGELOG.md).
+- Use annotated Git tags as the source of plugin versions. Version Meruni independently. At release time, move the entries under `Unreleased` to a dated version heading, keep `Unreleased` at the top, and reuse the version entries for GitHub release notes.
