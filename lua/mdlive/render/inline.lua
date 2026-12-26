@@ -126,6 +126,25 @@ local function normalize_dest(dest)
     return trimmed
 end
 
+---Derive a short readable fallback label for an image with empty alt text.
+---@param dest string?
+---@return string
+function M.fallback_image_label(dest)
+    local trimmed = normalize_dest(dest)
+    if trimmed == '' or trimmed:lower():match('^data:') then
+        return 'image'
+    end
+    local cleaned = trimmed:gsub('[#?].*$', ''):gsub('[/\\]+$', '')
+    if cleaned == '' or cleaned:match('^[%a][%w+.-]*:$') then
+        return 'image'
+    end
+    local base = cleaned:match('([^/\\]+)$')
+    if not base or base == '' then
+        return 'image'
+    end
+    return base
+end
+
 ---@alias mdlive.LinkKind 'image'|'anchor'|'web'|'email'|'file'|'uri'|'none'
 
 ---Classify a Markdown link destination into a semantic kind and normalized target path/URI.
@@ -677,13 +696,15 @@ function M.analyze(buf, parser, start_row, end_row, config)
 
         if (ntype == 'inline_link' or ntype == 'image') and sr == er and config.link.enabled then
             local is_image = ntype == 'image'
-            local label_node, dest_node = nil, nil
+            local label_node, dest_node, ref_label_node = nil, nil, nil
             for child in node:iter_children() do
                 local ctype = child:type()
                 if ctype == 'link_text' or ctype == 'image_description' then
                     label_node = child
                 elseif ctype == 'link_destination' then
                     dest_node = child
+                elseif ctype == 'link_label' then
+                    ref_label_node = child
                 end
             end
             local label_text = label_node and vim.treesitter.get_node_text(label_node, buf) or ''
@@ -698,7 +719,8 @@ function M.analyze(buf, parser, start_row, end_row, config)
                 is_image = is_image,
             }
 
-            if label_node then
+            local has_label = label_node ~= nil and (not is_image or label_text:match('%S') ~= nil)
+            if has_label then
                 local lr, ls, ler, le = label_node:range()
                 if lr == ler then
                     if not ts_active and config.link.hide_destination then
@@ -742,6 +764,51 @@ function M.analyze(buf, parser, start_row, end_row, config)
                         add_adj(entry, ls, ls, width.display_width(icon_text), icon_text, icon_hl)
                     end
                 end
+            elseif is_image and not ref_label_node and (ts_active or config.link.hide_destination) then
+                local icon_col = math.min(sc + 1, ec)
+                local label_col = math.min(sc + 2, ec)
+                if not ts_active then
+                    if icon_col > sc then
+                        add_conceal_mark(sr, sc, icon_col)
+                    end
+                    if label_col > icon_col then
+                        add_conceal_mark(sr, icon_col, label_col)
+                    end
+                    if ec > label_col then
+                        add_conceal_mark(sr, label_col, ec)
+                    end
+                elseif label_node then
+                    local lr, ls, ler, le = label_node:range()
+                    if lr == ler and le > ls then
+                        add_conceal_mark(sr, ls, le)
+                    end
+                end
+                local fallback = M.fallback_image_label(dest_text)
+                local icon_text, icon_hl = M.resolve_link_icon(dest_text, true, config.link, config.icon_provider)
+                if icon_text then
+                    marks[#marks + 1] = {
+                        row = sr,
+                        col = icon_col,
+                        conceal = true,
+                        inline_insert = true,
+                        opts = {
+                            virt_text = { { icon_text, icon_hl } },
+                            virt_text_pos = 'inline',
+                        },
+                    }
+                    add_adj(entry, icon_col, icon_col, width.display_width(icon_text), icon_text, icon_hl)
+                end
+                marks[#marks + 1] = {
+                    row = sr,
+                    col = label_col,
+                    conceal = true,
+                    inline_insert = true,
+                    opts = {
+                        virt_text = { { fallback, 'MdLiveLink' } },
+                        virt_text_pos = 'inline',
+                    },
+                }
+                add_adj(entry, label_col, label_col, width.display_width(fallback), fallback, 'MdLiveLink')
             end
             return
         end

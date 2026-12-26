@@ -40,6 +40,8 @@ See [Neovim](https://neovim.io) and `inline`.
 local answer = 42
 ```
 
+![](docs/hero.png)
+
 Bottom parking line.
 """
 
@@ -156,6 +158,10 @@ def main() -> None:
             session.send("\x1b")
             session.send(":lua MdLiveCapture('fence_cursor')\r")
 
+            # 3b. Move onto empty-alt image line (line 25): anti-conceal reveals raw image syntax.
+            session.send("25G")
+            session.send(":lua MdLiveCapture('image_cursor')\r")
+
             # 4. Toggle off and back on, then park cursor at bottom.
             session.send(":MdLive toggle\r")
             session.send(":lua MdLiveCapture('disabled')\r")
@@ -216,6 +222,8 @@ def main() -> None:
             assert "└" in screen, screen
             assert "https://neovim.io" not in screen, screen
             assert "scrolling glitches" in screen, screen
+            assert "hero.png" in screen, screen
+            assert "![](docs/hero.png)" not in screen, screen
 
         # Anti-conceal on bullet line reveals '- Bullet item' and removes '• Bullet item'.
         assert "- Bullet item" in data["anti_conceal"], data["anti_conceal"]
@@ -226,9 +234,13 @@ def main() -> None:
         assert "```lua" in data["fence_cursor"], data["fence_cursor"]
         assert "┌─ lua " not in data["fence_cursor"], data["fence_cursor"]
 
+        # Anti-conceal on empty-alt image reveals raw Markdown syntax.
+        assert "![](docs/hero.png)" in data["image_cursor"], data["image_cursor"]
+
         # Disabled mode restores raw Markdown source.
         assert "- [ ] Pending task" in data["disabled"], data["disabled"]
         assert "```lua" in data["disabled"], data["disabled"]
+        assert "![](docs/hero.png)" in data["disabled"], data["disabled"]
 
         # Narrow split drops left/right box corners cleanly.
         assert "┌─ lua " not in data["narrow"], data["narrow"]

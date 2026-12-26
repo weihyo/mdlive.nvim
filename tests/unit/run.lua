@@ -492,6 +492,49 @@ test('YouTube presets match only supported domains and preserve overrides', func
     eq({ 'Custom ', 'MdLiveLinkIcon' }, resolve('https://video.example.test/watch', custom))
 end)
 
+test('inline.fallback_image_label derives a readable filename or image fallback', function()
+    eq('arch.png', inline.fallback_image_label('arch.png'))
+    eq('arch.png', inline.fallback_image_label('docs/images/arch.png'))
+    eq('hero.png', inline.fallback_image_label('./assets/hero.png?raw=true#light'))
+    eq('hero.png', inline.fallback_image_label('https://cdn.example.com/mdlive/hero.png'))
+    eq('shot 1.png', inline.fallback_image_label('<./my images/shot 1.png>'))
+    eq('shot.png', inline.fallback_image_label('C:\\images\\shot.png'))
+    eq('photo.webp', inline.fallback_image_label('file:///tmp/photo.webp#frag'))
+    eq('example.com', inline.fallback_image_label('https://example.com/'))
+    eq('b', inline.fallback_image_label('https://example.com/a/b/'))
+    eq('image', inline.fallback_image_label('data:image/png;base64,abc'))
+    eq('image', inline.fallback_image_label(''))
+    eq('image', inline.fallback_image_label('   '))
+    eq('image', inline.fallback_image_label('file:///'))
+    eq('image', inline.fallback_image_label('C:\\'))
+    eq('image', inline.fallback_image_label('#frag'))
+end)
+
+test('table_layout.plan_cell preserves content_end when an oversize virtual segment stays on line 1', function()
+    local cell = {
+        raw_start = 1,
+        raw_end = 31,
+        content_start = 2,
+        content_end = 30,
+        text = '![](very-long-screenshot.png)',
+        visual_width = 24,
+        segments = {
+            {
+                text = 'very-long-screenshot.png',
+                width = 24,
+                hl = 'MdLiveLink',
+                byte_start = 4,
+                byte_end = 4,
+                is_virtual = true,
+            },
+        },
+    }
+    local plan = table_layout.plan_cell(cell, 10, 'wrap')
+    eq(30, plan.line1_end, 'keeping all virtual segments on line 1 must not trim trailing concealed bytes')
+    eq(24, plan.line1_width)
+    eq({}, plan.extra_lines)
+end)
+
 if #failures > 0 then
     io.stderr:write(table.concat(failures, '\n\n') .. '\n')
     vim.cmd('cquit 1')

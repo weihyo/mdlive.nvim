@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug fixes
+
+- Inline images with empty alt text now render a fallback filename label instead of disappearing when concealed.
+
 ## 0.1.0 - 2026-12-26
 
 ### Notable changes

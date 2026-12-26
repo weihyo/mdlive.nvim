@@ -697,6 +697,117 @@ test(
     end
 )
 
+test('empty-alt images render fallback labels across prose, tables, icons, and anti-conceal', function()
+    local function collect_inline_virt(buf, row)
+        local found = {}
+        for _, m in ipairs(extmarks(buf, row)) do
+            local d = m[4]
+            if d and d.virt_text and d.virt_text_pos == 'inline' then
+                for _, chunk in ipairs(d.virt_text) do
+                    found[#found + 1] = chunk
+                end
+            end
+        end
+        return found
+    end
+
+    -- Default config (icons = false) with active Treesitter highlighting.
+    local buf = make_buf({
+        '![](docs/arch.png)',
+        '![  ](assets/hero.png?v=1)',
+        '![]()',
+        '![][ref]',
+        '[ref]: docs/ref.png',
+        'parking',
+    })
+    vim.treesitter.start(buf, 'markdown')
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_win_set_cursor(0, { 6, 0 })
+    manager.invalidate_all()
+
+    eq({ { 'arch.png', 'MdLiveLink' } }, collect_inline_virt(buf, 0), 'empty alt falls back to filename')
+    eq({ { 'hero.png', 'MdLiveLink' } }, collect_inline_virt(buf, 1), 'whitespace alt falls back to filename')
+    eq({ { 'image', 'MdLiveLink' } }, collect_inline_virt(buf, 2), 'empty image falls back to generic label')
+    eq({}, collect_inline_virt(buf, 3), 'reference image keeps its visible [ref] label')
+
+    local whitespace_concealed = false
+    for _, m in ipairs(extmarks(buf, 1)) do
+        local d = m[4]
+        if d and d.conceal == '' and m[3] == 2 and d.end_col == 4 then
+            whitespace_concealed = true
+        end
+        assert(not (d and d.url), 'images must not emit OSC 8 hyperlinks')
+    end
+    assert(whitespace_concealed, 'whitespace-only alt text is concealed under Treesitter highlighting')
+
+    -- Anti-conceal removes fallback marks when cursor enters the image row.
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    manager.render(buf, 0, true)
+    eq({}, collect_inline_virt(buf, 0), 'cursor anti-conceal hides fallback label')
+
+    -- Inspect float treats whitespace-only alt as empty.
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    local win = inspect_mod.open()
+    assert(win and vim.api.nvim_win_is_valid(win), 'inspect opens on whitespace-alt image')
+    local inspect_lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+    assert(table.concat(inspect_lines, '\n'):find('(empty)', 1, true), vim.inspect(inspect_lines))
+    inspect_mod.close()
+
+    -- Icons enabled: icon precedes fallback label in both prose and narrow wrapped tables.
+    mdlive.setup({ debounce_ms = 0, link = { icons = true }, mermaid = { enabled = 'auto' } })
+    local icon_buf = make_buf({
+        '![](docs/arch.png)',
+        '| Key | Preview |',
+        '| --- | --- |',
+        '| shot | ![](very-long-diagram-name.png) |',
+        'parking',
+    })
+    vim.treesitter.start(icon_buf, 'markdown')
+    vim.api.nvim_set_current_buf(icon_buf)
+    vim.api.nvim_win_set_cursor(0, { 5, 0 })
+    manager.invalidate_all()
+    eq(
+        { { '󰥶 ', 'MdLiveImageIcon' }, { 'arch.png', 'MdLiveLink' } },
+        collect_inline_virt(icon_buf, 0),
+        'icon precedes fallback label'
+    )
+    assert(has_virt_text(extmarks(icon_buf, 3), 'very-long-diagram-name.png'), 'table cell renders fallback label')
+
+    -- Narrow table with wrap must keep an oversize single-image cell visible on line 1.
+    mdlive.setup({ debounce_ms = 0, link = { icons = false }, mermaid = { enabled = 'auto' } })
+    vim.o.columns = 24
+    manager.invalidate_all()
+    assert(
+        has_virt_text(extmarks(icon_buf, 3), 'very-long-diagram-name.png'),
+        'narrow wrapped table preserves single empty-alt image fallback'
+    )
+
+    -- Without Treesitter highlighting: hide_destination controls fallback insertion.
+    vim.o.columns = original_columns
+    mdlive.setup({
+        debounce_ms = 0,
+        link = { icons = false, hide_destination = false },
+        mermaid = { enabled = 'auto' },
+    })
+    local plain_buf = make_buf({ '![](docs/arch.png)', 'parking' })
+    vim.api.nvim_set_current_buf(plain_buf)
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    manager.render(plain_buf, 0, true)
+    eq({}, collect_inline_virt(plain_buf, 0), 'raw image stays untouched when neither TS nor hide_destination conceals')
+
+    mdlive.setup({
+        debounce_ms = 0,
+        link = { icons = false, hide_destination = true },
+        mermaid = { enabled = 'auto' },
+    })
+    manager.render(plain_buf, 0, true)
+    eq(
+        { { 'arch.png', 'MdLiveLink' } },
+        collect_inline_virt(plain_buf, 0),
+        'fallback label renders when hide_destination conceals without TS'
+    )
+end)
+
 test('checkhealth mdlive passes on Neovim 0.13 without errors', function()
     local errs, oks = {}, {}
     local orig = vim.health

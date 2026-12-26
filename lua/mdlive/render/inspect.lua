@@ -184,7 +184,7 @@ function M.open(_config)
         local title = link.is_image and 'Image' or 'Link'
         local card = table_layout.format_record_card(
             { 'Text', 'Target' },
-            { link.text ~= '' and link.text or '(empty)', link.destination },
+            { link.text:match('%S') and link.text or '(empty)', link.destination },
             max_w
         )
         return open_float(title, card)

@@ -96,6 +96,7 @@ See `:help mdlive-config` ([doc/mdlive.txt](doc/mdlive.txt)) or [lua/mdlive/conf
 ## Scope
 
 - **Neovim 0.13+ only**: built directly on conceal-aware `'wrap'`, native multicursors, per-window `args.win` isolation, and OSC 8 extmarks without legacy compatibility shims.
+- **Text-only image rendering**: images render inline as alt text (or the filename when alt text is empty) with optional icons and `:MdLive inspect` details; pair with `snacks.image` or `image.nvim` for terminal graphics previews.
 - **Opt-in Mermaid binary**: Meruni is never downloaded automatically; run `:MdLive mermaid install` when you want diagram rendering.
 - **Theme-linked highlights**: all `MdLive*` groups use `default = true` and link to standard Treesitter or colorscheme groups with no runtime RGB synthesis.
 
