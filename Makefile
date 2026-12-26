@@ -25,3 +25,7 @@ terminal:
 # Installation is explicit. No test or rendering target downloads a Meruni module.
 install:
 	$(HEADLESS) scripts/install.lua
+
+.PHONY: promo
+promo:
+	python3 scripts/promo/render.py

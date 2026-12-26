@@ -45,7 +45,9 @@ Bottom parking line.
 
 
 class PtySession:
-    def __init__(self, args: list[str], cwd: Path) -> None:
+    def __init__(
+        self, args: list[str], cwd: Path, *, rows: int = 36, cols: int = 100
+    ) -> None:
         self.master, slave = pty.openpty()
         self.output = bytearray()
         self.pending = b""
@@ -55,7 +57,9 @@ class PtySession:
             b"\x1b[c": b"\x1b[?1;2c",
         }
         try:
-            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 100, 0, 0))
+            fcntl.ioctl(
+                slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0)
+            )
             self.process = subprocess.Popen(
                 args,
                 cwd=cwd,

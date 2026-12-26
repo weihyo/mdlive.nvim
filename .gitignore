@@ -20,3 +20,7 @@ __pycache__/
 
 /.agent-coordination/
 /doc/tags
+
+/scripts/promo/node_modules/
+/build/promo/
+/scripts/promo/fonts/
