@@ -1,0 +1,57 @@
+name: README screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lua/**
+      - plugin/**
+      - scripts/promo/**
+      - scripts/install.lua
+      - tests/pty/run.py
+      - Makefile
+      - .github/workflows/screenshots.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Neovim and preview dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz -o nvim.tar.gz
+          echo 'c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0  nvim.tar.gz' | sha256sum -c -
+          tar -xzf nvim.tar.gz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/preview"
+          source "$RUNNER_TEMP/preview/bin/activate"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium --only-shell
+          npm ci --prefix scripts/promo --ignore-scripts
+          curl -fsSL https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip -o fonts.zip
+          echo '59098b87c895d871635d37680e88000ae2b2b25b55428195b228ec589e35fb89  fonts.zip' | sha256sum -c -
+          unzip -q fonts.zip MapleMono-NF-Regular.ttf MapleMono-NF-Bold.ttf -d scripts/promo/fonts
+      - name: Capture Neovim sessions
+        run: |
+          make install
+          make promo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdlive-screenshots
+          path: build/promo/*.png
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,7 @@
+{
+  "name": "mdlive-promo",
+  "private": true,
+  "dependencies": {
+    "@xterm/xterm": "6.0.0"
+  }
+}
