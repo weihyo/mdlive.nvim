@@ -200,6 +200,30 @@ make terminal  # real PTY screen, anti-conceal, narrow split, inspect float, and
 make fmt       # format Lua and Python files with stylua and ruff
 ```
 
+### Social preview
+
+On Linux or macOS, use Neovim 0.13+ with LuaJIT, Python 3.11+ and npm.
+In a Python virtual environment, set up the optional tooling once:
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm install --prefix scripts/promo --no-save --no-package-lock @xterm/xterm@6.0.0
+curl -fsSL https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip -o scripts/promo/fonts.zip
+unzip -oq scripts/promo/fonts.zip MapleMono-NF-Regular.ttf MapleMono-NF-Bold.ttf -d scripts/promo/fonts
+rm scripts/promo/fonts.zip
+make install  # explicitly install the pinned Meruni module
+```
+
+Run `make promo` to write `build/promo/social-preview.png` (1280 × 640)
+and `build/promo/social-preview@2x.png` (2560 × 1280).
+Set `CHROMIUM` to an existing browser executable to skip the browser download.
+The command replays dark notes on the left and a light pipeline on the right.
+It uses two real Neovim PTY sessions in xterm.js and captures
+the local card in Chromium. It does not upload anything. Edit the Markdown
+fixtures in `scripts/promo/` for content, `init.lua` for editor settings and
+`card.html` for layout and individual window shadows.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

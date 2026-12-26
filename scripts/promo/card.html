@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+<style>
+@font-face {font-family:"Maple Mono NF";src:url(fonts/MapleMono-NF-Regular.ttf)}
+@font-face {font-family:"Maple Mono NF";font-weight:700;src:url(fonts/MapleMono-NF-Bold.ttf)}
+* { box-sizing:border-box }
+body {
+  margin:0; width:1280px; height:640px; overflow:hidden;
+  font-family:Inter,Arial,sans-serif; color:#12324c;
+  background:radial-gradient(ellipse at 98% 0%,#ffe1ca,transparent 43%),
+    linear-gradient(145deg,#d4eafa,#c4e4fd 50%,#78b9ed);
+}
+body::before {content:"";position:absolute;inset:0;opacity:.04;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+main {position:absolute; left:29px; top:191px}
+b {font-size:17px; letter-spacing:1.8px}
+h1 {margin:22px 0 16px; font-size:54px; letter-spacing:-3px; line-height:1.1}
+p {margin:0; font-size:24px; line-height:1.36; letter-spacing:-.45px}
+footer {position:absolute;bottom:36px;left:29px;font:15px "Maple Mono NF",monospace}
+article {
+  position:absolute; border-radius:13px; overflow:hidden;
+  background:#12151b;color:#a6b1c5; left:345px; top:22px; width:454px;
+  box-shadow:0 2px 5px #17335016,0 10px 23px -6px #17335042;
+}
+#pipeline {
+  background:#fcfaf6; left:691px; top:50px; width:563px;
+  box-shadow:0 2px 5px #11253b24,0 12px 24px -7px #11253b45;
+}
+header {text-align:center;background:#efede8;color:#546071;font:12px/34px "Maple Mono NF",monospace}
+#notes header {background:#242831;color:inherit}
+header::before {content:"";position:absolute;left:14px;top:12px;width:10px;height:10px;
+ border-radius:50%;background:#f36c60;box-shadow:17px 0 #f6bf50,34px 0 #63c45b}
+section {margin:13px 14px 9px;overflow:hidden}
+.xterm {transform-origin:top left}
+</style>
+<main><b>NEOVIM 0.13+</b><h1>mdlive.nvim</h1><p>Live Markdown,<br>right in your buffer.</p></main>
+<footer>github.com/weihyo/mdlive.nvim</footer>
+<article id="notes"><header>nvim — notes.md</header><section></section></article>
+<article id="pipeline"><header>nvim — pipeline.md</header><section></section></article>
+<script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script>
+async function replay({id, rows, cols, data}) {
+  await Promise.all([400,700].map(weight => document.fonts.load(weight + ' 15px "Maple Mono NF"')));
+  const node = document.querySelector('#'+id+' section');
+  const term = new Terminal({rows, cols, fontFamily:'"Maple Mono NF","DejaVu Sans Mono", monospace',
+    fontSize: 15, lineHeight:1.02, theme:{background:getComputedStyle(node.parentNode).backgroundColor}});
+  term.open(node);
+  await new Promise(done => term.write(Uint8Array.from(atob(data), c=>c.charCodeAt(0)), done));
+  const screen = node.querySelector('.xterm-screen');
+  const scaleX = node.clientWidth / screen.clientWidth;
+  const height = id === "pipeline" ? 508 : 494;
+  node.style.height = height+'px';
+  term.element.style.transform = 'scale('+scaleX+','+(height / screen.clientHeight)+')';
+  await new Promise(done => requestAnimationFrame(()=>requestAnimationFrame(done)));
+  return Array.from({length:rows},(_,i)=>term.buffer.active.getLine(i).translateToString(true)).join('\n');
+}
+</script>
