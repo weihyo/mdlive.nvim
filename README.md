@@ -9,7 +9,7 @@
 <p align="center">In-place WYSIWYG Markdown renderer for Neovim 0.13+, inspired by Codex terminal typography.</p>
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/hero.png" alt="mdlive.nvim layered light and dark Neovim 0.13 showcase showing headings, callouts, cursor anti-conceal, a framed Lua block, a Meruni Mermaid flowchart, a Codex booktabs table, and a floating :MdLive inspect card" width="88%">
+<img src="https://cdn.jsdelivr.net/gh/weihyo/images@main/mdlive.nvim/hero.png" alt="mdlive.nvim layered light and dark Neovim 0.13 showcase showing headings, callouts, cursor anti-conceal, a framed Lua block, a Meruni Mermaid flowchart, a Codex booktabs table, and a floating :MdLive inspect card" width="88%">
 </p>
 
 ## Features
@@ -58,7 +58,7 @@ With `lazy.nvim`:
 Open any Markdown file to render it in place; move the cursor onto a line to edit raw Markdown.
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/mdlive-cursor.gif" width="840" alt="Moving the Neovim cursor onto a link, a task or a table row reveals its Markdown source. Moving away restores the rendered line.">
+<img src="https://cdn.jsdelivr.net/gh/weihyo/images@main/mdlive.nvim/mdlive-cursor.gif" width="840" alt="Moving the Neovim cursor onto a link, a task or a table row reveals its Markdown source. Moving away restores the rendered line.">
 </p>
 
 No default keymaps are set. Use `:MdLive` commands or map the `<Plug>` targets:
