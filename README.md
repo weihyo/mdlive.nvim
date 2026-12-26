@@ -1,5 +1,7 @@
 # mdlive.nvim
 
+[![Latest release](https://img.shields.io/github/v/release/weihyo/mdlive.nvim)](https://github.com/weihyo/mdlive.nvim/releases/latest)
+
 In-place WYSIWYG Markdown renderer for Neovim 0.13+, inspired by Codex terminal typography.
 
 `mdlive.nvim` decorates the Markdown buffer you are actively editing instead of opening a separate read-only preview. Moving the cursor onto a line (or placing native Neovim 0.13 multicursors) restores the raw Markdown on those rows immediately and re-renders them as you move away.
@@ -42,11 +44,16 @@ Defaults follow a restrained Codex-inspired terminal aesthetic that works out of
 
 ## Installation
 
+The examples select `0.1.x` releases. Remove the `version` line to track `main`. During `0.x`, patch releases preserve compatibility. Minor releases may introduce breaking changes. Check the [changelog](CHANGELOG.md) for migration steps before switching minor versions.
+
 With Neovim's built-in `vim.pack`:
 
 ```lua
 vim.pack.add({
-    'https://github.com/weihyo/mdlive.nvim',
+    {
+        src = 'https://github.com/weihyo/mdlive.nvim',
+        version = vim.version.range('0.1'),
+    },
 })
 
 require('mdlive').setup()
@@ -57,6 +64,7 @@ With `lazy.nvim`:
 ```lua
 {
     'weihyo/mdlive.nvim',
+    version = '^0.1.0',
     ft = { 'markdown' },
     opts = {},
 }
