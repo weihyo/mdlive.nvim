@@ -20,19 +20,17 @@ p {margin:0; font-size:24px; line-height:1.36; letter-spacing:-.45px}
 footer {position:absolute;bottom:36px;left:29px;font:15px "Maple Mono NF",monospace}
 article {
   position:absolute; border-radius:13px; overflow:hidden;
-  background:#12151b;color:#a6b1c5; left:345px; top:22px; width:454px;
+  background:#12151b;color:#a6b1c5; left:345px; top:33px; width:454px;
   box-shadow:0 2px 5px #17335016,0 10px 23px -6px #17335042;
 }
 #pipeline {
-  background:#fcfaf6; left:691px; top:50px; width:563px;
+  background:#fcfaf6; left:691px; top:67px; width:563px;
   box-shadow:0 2px 5px #11253b24,0 12px 24px -7px #11253b45;
 }
-header {text-align:center;background:#efede8;color:#546071;font:12px/34px "Maple Mono NF",monospace}
-#notes header {background:#242831;color:inherit}
-header::before {content:"";position:absolute;left:14px;top:12px;width:10px;height:10px;
- border-radius:50%;background:#f36c60;box-shadow:17px 0 #f6bf50,34px 0 #63c45b}
-section {margin:13px 14px 9px;overflow:hidden}
+section {margin:19px 14px 14px;overflow:hidden}
 .xterm {transform-origin:top left}
+/* xterm.js marks OSC 8 links as dashed. Keep the change local to captures. */
+.xterm .xterm-underline-5 {text-decoration-style:solid;text-underline-offset:2px;text-decoration-skip-ink:none}
 html {background-image:linear-gradient(transparent,transparent)}
 body.hero, body.cursor {position:relative;border-radius:22px;overflow:hidden}
 body.hero {width:1024px;margin:16px 24px 32px;box-shadow:0 7px 18px -4px #132c4940}
@@ -42,14 +40,12 @@ body.hero {width:1024px;margin:16px 24px 32px;box-shadow:0 7px 18px -4px #132c49
 body.cursor {width:840px;height:560px;background:linear-gradient(125deg,#c9e6fc,#aed1ef 58%,#ffdfce)}
 .cursor:before,.cursor main,.cursor footer,.cursor #pipeline {display:none}
 .cursor #notes {top:24px;left:28px;width:784px;box-shadow:0 12px 24px -7px #19365866}
-.cursor #notes header {font-size:16px;line-height:44px}
-.cursor header::before {top:17px;left:19px}
-.cursor section {margin:16px 20px 12px}
+.cursor section {margin:24px 20px 20px}
 </style>
 <main><b>NEOVIM 0.13+</b><h1>mdlive.nvim</h1><p>Live Markdown,<br>right in your buffer.</p></main>
 <footer>github.com/weihyo/mdlive.nvim</footer>
-<article id="notes"><header>nvim — notes.md</header><section></section></article>
-<article id="pipeline"><header>nvim — pipeline.md</header><section></section></article>
+<article id="notes"><section></section></article>
+<article id="pipeline"><section></section></article>
 <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
 <script>
 async function openTerminal({id, rows, cols, cursor=false}) {
@@ -62,7 +58,7 @@ async function openTerminal({id, rows, cols, cursor=false}) {
   term.open(node);
   if (cursor) term.focus();
   const screen = node.querySelector('.xterm-screen');
-  const height = cursor ? 440 : id === "pipeline" ? 508 : 494;
+  const height = cursor ? 468 : id === "pipeline" ? 516 : 494;
   node.style.height = height+'px';
   term.element.style.transform = 'scale('+(node.clientWidth / screen.clientWidth)+','+(height / screen.clientHeight)+')';
   return async data => {
