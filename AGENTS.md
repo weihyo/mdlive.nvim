@@ -22,8 +22,8 @@
 
 ## Contribution workflow
 
-For any change intended for commit, read [contribution-flow](.agents/skills/contribution-flow/SKILL.md) before starting. Keep the [pinned copy](.agents/contribution-flow.lock.json) unchanged between upgrades. Put project rules here.
+For any change intended for commit, read [contribute](.agents/skills/contribute/SKILL.md) before starting. Keep the [pinned copy](.agents/contribute.lock.json) unchanged between upgrades. Put project rules here.
 
-- Target `main` by default. Write commits and PRs in English. Issues are optional for focused fixes and small enhancements. Link an Issue for larger features or user-reported bugs. Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
+- Write PRs in English. Link existing feature discussions or bug reports in the [PR description](.github/PULL_REQUEST_TEMPLATE.md).
 - Follow [Checks](#checks). Documentation-only edits still require `hk check --all --check`; validate `:helptags doc` when editing `doc/mdlive.txt`. Run the Unix terminal tests for rendering or runtime changes and a fresh `make install` when changing the pinned Meruni module.
 - Before merge, require every [CI](.github/workflows/ci.yml) job to pass on the latest PR head, including `Lint GitHub Actions`, `Format and lint` and the full Neovim test matrix on Linux, macOS and Windows. Start maintaining `CHANGELOG.md` once `v0.1.0` ships.
