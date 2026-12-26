@@ -1,50 +1,31 @@
-# mdlive.nvim
-
-[![Latest release](https://img.shields.io/github/v/release/weihyo/mdlive.nvim)](https://github.com/weihyo/mdlive.nvim/releases/latest)
-
-In-place WYSIWYG Markdown renderer for Neovim 0.13+, inspired by Codex terminal typography.
-
-`mdlive.nvim` decorates the Markdown buffer you are actively editing instead of opening a separate read-only preview. Moving the cursor onto a line (or placing native Neovim 0.13 multicursors) restores the raw Markdown on those rows immediately and re-renders them as you move away.
+<h1 align="center">mdlive.nvim</h1>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/hero.png" alt="mdlive.nvim layered light and dark Neovim 0.13 showcase showing headings, callouts, cursor anti-conceal, a framed Lua block, a Meruni Mermaid flowchart, a Codex booktabs table, and a floating :MdLive inspect card" width="88%">
+<a href="https://github.com/weihyo/mdlive.nvim/releases"><img src="https://img.shields.io/github/v/release/weihyo/mdlive.nvim" alt="Release"></a>
+<a href="https://neovim.io/"><img src="https://img.shields.io/badge/Neovim-0.13%2B-green" alt="Neovim 0.13+"></a>
+<a href="https://github.com/weihyo/mdlive.nvim/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License"></a>
 </p>
 
-## Why Neovim 0.13+ only
-
-Targeting Neovim 0.13 directly removes legacy compatibility layers and lets the plugin build on modern editor primitives:
-
-- **Conceal-aware `'wrap'`**: persistent extmarks align visual wrapping, `wincol()`, cursor movement, and mouse clicks with concealed Markdown syntax automatically.
-- **Row-indexed $O(1)$ anti-conceal**: cursor movement updates only the symmetric difference between previous and current hidden rows, including native `nvim.multicursor` and visual ranges.
-- **Trailing-edge debounce and block-level dirty tracking**: rapid typing never drops the final edit, and edits inside one block do not rebuild untouched blocks elsewhere in the buffer.
-- **Per-window option isolation (`args.win`)**: `conceallevel` and `concealcursor` are saved and restored per window on leave, diff mode, or disable without affecting other splits.
-- **Native OSC 8 hyperlinks**: Markdown links carry `url` extmarks so terminals that support OSC 8 make rendered links directly clickable.
-- **First-class node renderer registry**: built-in renderers and external extensions share the same `mdlive.register()` protocol.
-
-## Visual style
-
-Defaults follow a restrained Codex-inspired terminal aesthetic that works out of the box with pure Unicode and no Nerd Font requirement:
-
-- **Headings**: preserve `#` markers so cursor entry never shifts text horizontally, differentiating levels through bold, underline, italic, and theme foregrounds (`heading.style = 'codex' | 'block'`).
-- **Tables**: booktabs-style layout without vertical pipes (`━━━` header rules and `───` body rules), with an optional full `grid` style. Wide tables budget columns (preserving compact label/date columns first) and wrap long cells using zero-`conceal_lines` continuation `virt_lines` (`table.overflow = 'wrap' | 'truncate' | 'compact'`); extreme narrow splits degrade cleanly and `:MdLive inspect` opens a Codex-style Key/Value floating card for the row under the cursor.
-- **Lists and task checkboxes**: `•`, `☐`, and `☑` (task markers replace unordered bullets and keep ordered numbering).
-- **Blockquotes and callouts**: subtle `▎` bar with semantic callout labels (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`).
-- **Code blocks**: thin muted Unicode frame (`box`, degenerating to top and bottom rules on narrow splits), frameless `minimal`, or `block` background style.
-- **Optional Mermaid diagrams**: built-in [Meruni](https://github.com/weihyo/meruni) character diagram renderer registered through `mdlive.register()`. Installation is explicit (`:MdLive mermaid install`), verified by pinned SHA-256 checksums, requires no Node.js or browser, and falls back cleanly to the code block on narrow windows or syntax errors.
+<p align="center">In-place WYSIWYG Markdown renderer for Neovim 0.13+, inspired by Codex terminal typography.</p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/mdlive-cursor.gif" width="840" alt="Moving the Neovim cursor onto a link, a task or a table row reveals its Markdown source. Moving away restores the rendered line.">
+<img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/hero.png" alt="mdlive.nvim layered light and dark Neovim 0.13 showcase showing headings, callouts, cursor anti-conceal, a framed Lua block, a Meruni Mermaid flowchart, a Codex booktabs table, and a floating :MdLive inspect card" width="88%">
 </p>
 
-## Requirements
+## Features
 
-- Neovim >= 0.13.0 (with the bundled `markdown` and `markdown_inline` Tree-sitter parsers)
-- Optional: `curl` and LuaJIT Neovim if you install the Meruni Mermaid module
-- Optional: `mini.icons` or `nvim-web-devicons` if you enable `code.icons`, and a Nerd Font if you enable `code.icons` or `link.icons`
+- **In-place rendering with instant anti-conceal**: decorates the active Markdown buffer and reveals raw source on cursor lines, visual selections, and native Neovim 0.13 multicursors.
+- **Restrained Codex typography, pure Unicode**: clean headings, bullets, checkboxes (`☐`/`☑`), blockquotes, GitHub callouts, and framed code blocks with no Nerd Font required.
+- **Width-adaptive tables**: booktabs-style tables (or optional `grid`) that budget columns and wrap cells cleanly, plus `:MdLive inspect` to view a row in a floating card on narrow splits.
+- **Clickable terminal links**: emits native OSC 8 hyperlinks, with optional built-in site icons and custom link rules.
+- **Optional offline Mermaid diagrams**: renders character-grid diagrams via [Meruni](https://github.com/weihyo/meruni) with no Node.js or browser dependency.
+- **Extensible renderer registry**: add or override Markdown node renderers through `require('mdlive').register()`.
 
 ## Installation
 
-The examples select `0.1.x` releases. Remove the `version` line to track `main`. During `0.x`, patch releases preserve compatibility. Minor releases may introduce breaking changes. Check the [changelog](CHANGELOG.md) for migration steps before switching minor versions.
+Requires **Neovim >= 0.13.0** with the bundled `markdown` and `markdown_inline` Tree-sitter parsers. Optional extras: `curl` and LuaJIT Neovim for Mermaid diagrams; `mini.icons` or `nvim-web-devicons` and a Nerd Font for `code.icons` or `link.icons`.
+
+The examples pin `0.1.x` releases; remove `version` to track `main`. During `0.x`, patch releases stay compatible and minor releases may include breaking changes—check [CHANGELOG.md](CHANGELOG.md) before upgrading minor versions.
 
 With Neovim's built-in `vim.pack`:
 
@@ -72,174 +53,54 @@ With `lazy.nvim`:
 
 `mdlive.nvim` also bootstraps automatically on `FileType markdown` if `setup()` is not called manually.
 
+## Usage
+
+Open any Markdown file to render it in place; move the cursor onto a line to edit raw Markdown.
+
+<p align="center">
+<img src="https://raw.githubusercontent.com/weihyo/images/main/mdlive.nvim/mdlive-cursor.gif" width="840" alt="Moving the Neovim cursor onto a link, a task or a table row reveals its Markdown source. Moving away restores the rendered line.">
+</p>
+
+No default keymaps are set. Use `:MdLive` commands or map the `<Plug>` targets:
+
+| Command | Plug mapping | Action |
+| --- | --- | --- |
+| `:MdLive toggle` (`!`: global) | `<Plug>(mdlive-toggle)` | Toggle rendering in the current buffer (or globally) |
+| `:MdLive enable` / `disable` (`!`: global) | — | Enable or disable rendering |
+| `:MdLive inspect` | `<Plug>(mdlive-inspect)` | Open a floating card for the table row or link under the cursor |
+| `:MdLive copy_code` | `<Plug>(mdlive-copy-code)` | Copy the fenced code block under the cursor |
+| `:MdLive status` | — | Show buffer rendering state and Mermaid diagnostics |
+| `:MdLive mermaid install` / `status` | — | Install (SHA-256 verified) or inspect the pinned Meruni module |
+
 ## Configuration
 
-All options are flat and optional:
+All options are optional. Common tweaks:
 
 ```lua
 require('mdlive').setup({
-    enabled = true,
-    filetypes = { 'markdown' },
-    max_file_size = 1024 * 1024,
-    ignore = nil, -- fun(buf: integer): boolean?
-    debounce_ms = 80,
-    anti_conceal = {
-        enabled = true,
-        above = 0,
-        below = 0,
-        modes = { 'n', 'c', 't' },
-    },
-    heading = {
-        enabled = true,
-        style = 'codex', -- 'codex' | 'block'
-        keep_hashes = true,
-    },
-    list = {
-        enabled = true,
-        bullet = '•',
-        checkbox = { unchecked = '☐', checked = '☑' },
-    },
-    quote = {
-        enabled = true,
-        bar = '▎',
-        callout = true,
-    },
-    rule = {
-        enabled = true,
-        style = 'codex', -- 'codex' | 'full'
-    },
-    code = {
-        enabled = true,
-        style = 'box', -- 'box' | 'minimal' | 'block'
-        icons = false,
-    },
-    table = {
-        enabled = true,
-        style = 'codex', -- 'codex' | 'grid'
-        overflow = 'wrap', -- 'wrap' | 'truncate' | 'compact'
-        min_column_width = 6,
-        column_gap = 2,
-        cell_padding = 1,
-        row_separator = true,
-    },
-    inline_code = {
-        enabled = true,
-        background = false,
-    },
-    link = {
-        enabled = true,
-        hide_destination = true,
-        url_hyperlink = true,
-        icons = false, -- false | true | table (semantic/site overrides or { pattern, icon, kind?, priority?, highlight? } rules)
-    },
-    mermaid = {
-        enabled = 'auto', -- 'auto' | true | false
-        cache_size = 128,
-        allow_warnings = false,
-        notice = true,
-    },
-    icon_provider = 'auto', -- 'auto' | false | fun(kind, key)
+    heading = { style = 'codex' },                  -- 'codex' | 'block'
+    code = { style = 'box', icons = false },        -- 'box' | 'minimal' | 'block'
+    table = { style = 'codex', overflow = 'wrap' }, -- style: 'codex' | 'grid'; overflow: 'wrap' | 'truncate' | 'compact'
+    link = { icons = false },                       -- false | true | custom rules table
+    mermaid = { enabled = 'auto' },                 -- 'auto' | true | false
 })
 ```
 
-## Commands and mappings
+See `:help mdlive-config` ([doc/mdlive.txt](doc/mdlive.txt)) or [lua/mdlive/config.lua](lua/mdlive/config.lua) for all defaults, and `:help mdlive-highlights` for `MdLive*` highlight groups.
 
-`mdlive.nvim` sets no default keymaps. Use `:MdLive` or map the provided `<Plug>` targets:
+## Documentation
 
-| Command / Plug | Action |
-| --- | --- |
-| `:MdLive toggle` (`!`: global) | Toggle rendering in the current buffer (or globally) |
-| `:MdLive enable` / `:MdLive disable` (`!`: global) | Enable or disable rendering |
-| `:MdLive inspect` | Open a floating Key/Value card for the table row or target URL under the cursor |
-| `:MdLive copy_code` | Copy the fenced code block under the cursor with container prefixes stripped |
-| `:MdLive status` | Show buffer rendering status and Mermaid diagnostics |
-| `:MdLive mermaid install` | Download and SHA-256 verify the pinned Meruni LuaJIT module |
-| `:MdLive mermaid status` | Show Meruni installation and diagram status |
-| `<Plug>(mdlive-toggle)` | Normal-mode toggle target |
-| `<Plug>(mdlive-inspect)` | Normal-mode inspect target |
-| `<Plug>(mdlive-copy-code)` | Normal-mode copy code target |
+- **User reference**: [Vim help (`:help mdlive`)](doc/mdlive.txt) · [Default options](lua/mdlive/config.lua) · [Changelog](CHANGELOG.md)
+- **Extending & development**: [Custom node renderers (`:help mdlive-register`)](doc/mdlive.txt) · [Development and promo captures](docs/development.md)
 
-## Extending with custom node renderers
+## Scope
 
-Built-in renderers and third-party extensions share `require('mdlive').register(spec)`:
+- **Neovim 0.13+ only**: built directly on conceal-aware `'wrap'`, native multicursors, per-window `args.win` isolation, and OSC 8 extmarks without legacy compatibility shims.
+- **Opt-in Mermaid binary**: Meruni is never downloaded automatically; run `:MdLive mermaid install` when you want diagram rendering.
+- **Theme-linked highlights**: all `MdLive*` groups use `default = true` and link to standard Treesitter or colorscheme groups with no runtime RGB synthesis.
 
-```lua
-require('mdlive').register({
-    name = 'my.custom_rule',
-    node_types = { 'thematic_break' },
-    priority = 80, -- higher priority runs first; built-ins default to 50, mermaid is 100
-    match = function(ctx)
-        return ctx.available_width >= 20
-    end,
-    render = function(ctx)
-        return {
-            {
-                row = ctx.start_row,
-                col = 0,
-                end_row = ctx.start_row,
-                end_col = #(ctx.lines[1] or ''),
-                conceal = true,
-                opts = {
-                    conceal = '',
-                    virt_text = { { '═════════', 'MdLiveRule' } },
-                    virt_text_pos = 'inline',
-                },
-            },
-        }, false -- return true as second value to fall through to lower-priority renderers
-    end,
-})
-```
+## Acknowledgements
 
-## Highlights
-
-Every `MdLive*` highlight group is defined with `default = true` and refreshed on `ColorScheme`, linking to standard Treesitter or theme groups without runtime RGB synthesis. See `:help mdlive-highlights` for the full list.
-
-## Development
-
-Install arbitre 3.1.0 and ShellCheck on your `PATH` for the GitHub Actions checks in `make check`.
-
-```sh
-make check     # hk repository checks + pure Lua unit tests + Neovim 0.13 integration tests
-make terminal  # real PTY screen, anti-conceal, narrow split, inspect float, and scroll tests
-make fmt       # format Lua and Python files with stylua and ruff
-```
-
-### Social preview and README screenshots
-
-On Linux or macOS, use Neovim 0.13+ with LuaJIT, Python 3.11+, npm,
-FFmpeg and ImageMagick (6 or 7).
-In a Python virtual environment, set up the optional tooling once:
-
-```sh
-python3 -m pip install playwright
-python3 -m playwright install chromium
-npm ci --prefix scripts/promo --ignore-scripts
-curl -fsSL https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip -o scripts/promo/fonts.zip
-unzip -oq scripts/promo/fonts.zip MapleMono-NF-Regular.ttf MapleMono-NF-Bold.ttf -d scripts/promo/fonts
-rm scripts/promo/fonts.zip
-make install  # explicitly install the pinned Meruni module
-```
-
-Run `make promo` to write `build/promo/social-preview.png` (1280 × 640)
-and `build/promo/social-preview@2x.png` (2560 × 1280).
-The same run generates `hero.png` and `mdlive-cursor.gif` in that directory.
-The GIF records cursor movements in a real Neovim session. Edit
-`scripts/promo/cursor/notes.md` and the key sequence in `render.py` together.
-Set `CHROMIUM` to an existing browser executable to skip the browser download.
-The command replays dark notes on the left and a light pipeline on the right.
-It uses two real Neovim PTY sessions in xterm.js and captures
-the local card in Chromium. It does not upload anything. Edit the Markdown
-fixtures in `scripts/promo/` for content, `init.lua` for editor settings and
-`card.html` for layout and individual window shadows.
-
-The [screenshots workflow](.github/workflows/screenshots.yml) runs on relevant
-changes to `main` or manually. Download the `mdlive-screenshots` artifact within
-14 days and review the loop and the hero. To publish, copy only `hero.png`
-and `mdlive-cursor.gif` into `mdlive.nvim/` in a checkout
-of [weihyo/images](https://github.com/weihyo/images) and commit them together.
-The workflow has read-only repository access. GitHub social preview uploads
-remain separate.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- Visual defaults inspired by OpenAI Codex terminal Markdown typography.
+- Offline character-grid Mermaid rendering powered by [Meruni](https://github.com/weihyo/meruni).
+- Licensed under [MIT](LICENSE).
