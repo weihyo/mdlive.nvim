@@ -1,32 +1,31 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "47 20 * * 0"
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
-    uses: weihyo/workflows/.github/workflows/ci-scope.yml@v1
-    with:
-      docs-files: |
-        README.md
-        CHANGELOG.md
-        AGENTS.md
+    uses: weihyo/workflows/.github/workflows/ci-scope.yml@v2
 
   actions-lint:
-    uses: weihyo/workflows/.github/workflows/actions-lint.yml@v1
+    uses: weihyo/workflows/.github/workflows/actions-lint.yml@v2
 
   lint:
     name: Format and lint
-    runs-on: ubuntu-latest
+    needs: scope
+    runs-on: ${{ needs.scope.outputs.linux-runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -51,48 +50,92 @@ jobs:
           # The shared job checks workflows; keep the local hook enabled.
           args: --check --skip-step arbitre
 
-  test:
+  linux:
     needs: scope
-    name: Tests (${{ matrix.os }}, Neovim ${{ matrix.nvim }})
-    runs-on: ${{ matrix.os }}
+    name: Tests (Linux, Neovim ${{ matrix.nvim }})
+    runs-on: ${{ needs.scope.outputs.linux-runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include: >-
-          ${{ fromJSON(needs.scope.outputs.scope == 'docs'
-            && '[{"os":"ubuntu-latest","nvim":"v0.13.0","nvim_dir":"nvim-linux-x86_64"}]'
-            || '[
-              {"os":"ubuntu-latest","nvim":"v0.13.0","nvim_dir":"nvim-linux-x86_64"},
-              {"os":"ubuntu-latest","nvim":"stable","nvim_dir":"nvim-linux-x86_64"},
-              {"os":"macos-latest","nvim":"stable","nvim_dir":"nvim-macos-arm64"},
-              {"os":"windows-latest","nvim":"v0.13.0","nvim_dir":"nvim-win64"}
-            ]') }}
+        nvim: >-
+          ${{ fromJSON(needs.scope.outputs.plan == 'fast'
+            && '["v0.13.0"]'
+            || '["v0.13.0", "stable"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Install Neovim on Unix
-        if: runner.os != 'Windows'
+      - name: Install Neovim (Linux)
+        shell: bash
+        env:
+          NVIM_TAG: ${{ matrix.nvim }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/${NVIM_TAG}/nvim-linux-x86_64.tar.gz" -o /tmp/nvim.tar.gz
+          tar -xzf /tmp/nvim.tar.gz -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/nvim-linux-x86_64/bin" >> "${GITHUB_PATH}"
+
+      - name: Run Lua unit and integration tests
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL "https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/${{ matrix.nvim_dir }}.tar.gz" -o /tmp/nvim.tar.gz
+          nvim --headless -u NONE -i NONE -n -l tests/unit/run.lua
+          nvim --headless -u NONE -i NONE -n -l tests/integration/run.lua
+
+      - name: Install Meruni and verify healthcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -n -l scripts/install.lua
+          nvim --headless -u NONE -i NONE -n -c "set rtp+=." -c "lua require('mdlive.mermaid.native').check()" -c "qa!"
+
+      - name: Verify Vimdoc helptags
+        shell: bash
+        run: |
+          set -euo pipefail
+          nvim --headless -u NONE -i NONE -n -c "helptags doc" -c "qa!"
+          rm -f doc/tags
+
+      - name: Run real PTY terminal tests
+        run: make terminal
+
+  cross:
+    needs: [scope, lint, linux]
+    if: ${{ needs.scope.outputs.plan != 'fast' }}
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.scope.outputs.cross-os) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Neovim (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/stable/nvim-macos-arm64.tar.gz" -o /tmp/nvim.tar.gz
           tar -xzf /tmp/nvim.tar.gz -C "${RUNNER_TEMP}"
-          echo "${RUNNER_TEMP}/${{ matrix.nvim_dir }}/bin" >> "${GITHUB_PATH}"
+          echo "${RUNNER_TEMP}/nvim-macos-arm64/bin" >> "${GITHUB_PATH}"
 
       - name: Install Neovim with LuaJIT on Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'nvim.zip'
-          Invoke-WebRequest 'https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/${{ matrix.nvim_dir }}.zip' -OutFile $zip
+          Invoke-WebRequest 'https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-win64.zip' -OutFile $zip
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '9d740f043722c2c400d36d8ca3fd2e56b8b4438c2dc52e4070111a91194537b8') {
             throw 'Unexpected Neovim archive checksum'
           }
           Expand-Archive $zip $env:RUNNER_TEMP
-          Join-Path $env:RUNNER_TEMP '${{ matrix.nvim_dir }}\bin' | Out-File -Append $env:GITHUB_PATH
+          Join-Path $env:RUNNER_TEMP 'nvim-win64\bin' | Out-File -Append $env:GITHUB_PATH
 
       - name: Run Lua unit and integration tests
         shell: bash
@@ -122,20 +165,27 @@ jobs:
   gate:
     name: CI
     if: always()
-    needs: [scope, actions-lint, lint, test]
+    needs: [scope, actions-lint, lint, linux, cross]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require a valid plan and every planned job
         shell: bash
         env:
-          SCOPE: ${{ needs.scope.outputs.scope }}
-          CLASSIFY: ${{ needs.scope.result }}
+          PLAN: ${{ needs.scope.outputs.plan }}
+          REASON: ${{ needs.scope.outputs.reason }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
           ACTIONS_LINT: ${{ needs.actions-lint.result }}
-          LINT: ${{ needs.lint.result }}
-          TEST: ${{ needs.test.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          LINUX_RESULT: ${{ needs.linux.result }}
+          CROSS_RESULT: ${{ needs.cross.result }}
         run: |
           set -euo pipefail
-          [[ "$SCOPE" == full || ( "$GITHUB_EVENT_NAME" == pull_request && "$SCOPE" == docs ) ]]
-          [[ "$CLASSIFY" == success && "$ACTIONS_LINT" == success && "$LINT" == success && "$TEST" == success ]]
-          echo "Passed the $SCOPE plan." >> "$GITHUB_STEP_SUMMARY"
+          [[ "$PLAN" == full || ( ( "$GITHUB_EVENT_NAME" == pull_request || ( "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ) ) && "$PLAN" == fast ) ]]
+          [[ "$SCOPE_RESULT" == success && "$ACTIONS_LINT" == success && "$LINT_RESULT" == success && "$LINUX_RESULT" == success ]]
+          if [[ "$PLAN" == full ]]; then
+            [[ "$CROSS_RESULT" == success ]]
+          else
+            [[ "$CROSS_RESULT" == skipped ]]
+          fi
+          echo "Passed $PLAN plan ($REASON)." >> "$GITHUB_STEP_SUMMARY"
