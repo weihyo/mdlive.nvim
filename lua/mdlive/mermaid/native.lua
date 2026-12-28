@@ -1,14 +1,14 @@
 -- Pinned Meruni LuaJIT native module installer and verifier (Neovim 0.13+ native sha256/readblob).
 -- Never search package.cpath and never download implicitly during parse or render.
-local M = { version = 'v0.1.1' }
+local M = { version = 'v0.1.2' }
 
 local max_bytes = 4 * 1024 * 1024
 local digests = {
-    ['aarch64-linux-gnu.so'] = '1b05e1c8fbeda5a567a6963ff555b48eb06e66d269ab1d8bf7532b79574236b4',
-    ['x86_64-linux-gnu.so'] = 'b1560baf3c14ff04ad853556e9861eb31c6a386c64d2e96acaa80a8331a05bea',
-    ['aarch64-macos.so'] = '9367e78de0186316d732a36fc68aa8b41c441722f0de1ec21ea2d0776c125157',
-    ['x86_64-macos.so'] = '32f5606c91b8a2b3708d59c7a4e99ec59992c743579f0945a50d6b8567540c0c',
-    ['x86_64-windows-gnu.dll'] = '78e1f3f9195e877cb720a2042fa6bffd8313ea3c51b57e54e818558962f9525e',
+    ['aarch64-linux-gnu.so'] = 'b8dd22ad747b1edea791fbd4238c08ca39eea61c1b618229e3e49aad2dcd591a',
+    ['x86_64-linux-gnu.so'] = '2a490eb42aac0ff937d3994dbf7e40b39787b1a371926855dcd8cd42a76cf376',
+    ['aarch64-macos.so'] = 'd21dbbec68bf5a0de25aec7ce1714f59e2b69947392b0005b493acb98f1bfbf1',
+    ['x86_64-macos.so'] = '70725eee5fa122849c22c22c6fd559cf3d0cd115a215cb1812aead8ad65facb1',
+    ['x86_64-windows-gnu.dll'] = '9992d2e4302aff95df9445ff7cc5e3e4f595d27affada8fdd2b05b3fe5301c9a',
 }
 
 ---@return string path, string digest, string name
