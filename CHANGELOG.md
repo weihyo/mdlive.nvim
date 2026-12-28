@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Improvements
+
+- Align uneven Mermaid flowchart branches, keep more state transition labels beside their paths, and reduce crossings in class diagrams. Run `:MdLive mermaid install` after updating the plugin to install the new module.
+
 ### Bug fixes
 
 - Inline images with empty alt text now render a fallback filename label instead of disappearing when concealed.
