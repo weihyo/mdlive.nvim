@@ -4,7 +4,7 @@
 
 ### Improvements
 
-- Align uneven Mermaid flowchart branches, keep more state transition labels beside their paths, and reduce crossings in class diagrams. Run `:MdLive mermaid install` after updating the plugin to install the new module.
+- Align uneven Mermaid flowchart branches, keep horizontal bypasses and local labels inline without crossings, keep more state transition labels beside their paths, and reduce crossings in class diagrams. Run `:MdLive mermaid install` after updating the plugin to install the new module.
 
 ### Bug fixes
 
