@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-31
+
 ### Breaking changes
 
 - `MdLiveH1`, `MdLiveH1Block`, and `MdLiveLink` no longer enable `underline` by default. Override those highlight groups in your colorscheme or config to restore underlines.

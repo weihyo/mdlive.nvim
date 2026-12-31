@@ -25,7 +25,7 @@
 
 Requires **Neovim >= 0.13.0** with the bundled `markdown` and `markdown_inline` Tree-sitter parsers. Optional extras: `curl` and LuaJIT Neovim for Mermaid diagrams; `mini.icons` or `nvim-web-devicons` and a Nerd Font for `code.icons` or `link.icons`.
 
-The examples pin `0.1.x` releases; remove `version` to track `main`. During `0.x`, patch releases stay compatible and minor releases may include breaking changes—check [CHANGELOG.md](CHANGELOG.md) before upgrading minor versions.
+The examples pin `0.2.x` releases; remove `version` to track `main`. During `0.x`, patch releases stay compatible and minor releases may include breaking changes—check [CHANGELOG.md](CHANGELOG.md) before upgrading minor versions.
 
 With Neovim's built-in `vim.pack`:
 
@@ -33,7 +33,7 @@ With Neovim's built-in `vim.pack`:
 vim.pack.add({
     {
         src = 'https://github.com/weihyo/mdlive.nvim',
-        version = vim.version.range('0.1'),
+        version = vim.version.range('0.2'),
     },
 })
 
@@ -45,7 +45,7 @@ With `lazy.nvim`:
 ```lua
 {
     'weihyo/mdlive.nvim',
-    version = '^0.1.0',
+    version = '^0.2.0',
     ft = { 'markdown' },
     opts = {},
 }
