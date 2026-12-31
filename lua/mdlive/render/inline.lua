@@ -78,11 +78,10 @@ local function add_hl(entry, start_col, end_col, hl_group, priority)
 end
 
 -- Built-in unified Material Design Nerd Font link icons (all share MdLiveLinkIcon / MdLiveImageIcon).
--- In-document anchors (#heading) default to false so TOC lists stay clean and visually distinct.
 local default_link_icons = {
     web = '󰖟 ',
     file = '󰈙 ',
-    anchor = false,
+    anchor = '󰐣 ',
     email = '󰇮 ',
     image = '󰥶 ',
     uri = '󰌹 ',

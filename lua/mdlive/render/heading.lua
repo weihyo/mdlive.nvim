@@ -1,5 +1,5 @@
 -- Codex-style headings: preserve '#' markers (zero horizontal shift on edit) and differentiate
--- levels via bold / underline / italic typography and theme foregrounds. Optional compact block style.
+-- levels via bold / italic typography and theme foregrounds. Optional compact block style.
 local M = {}
 
 local marker_levels = {

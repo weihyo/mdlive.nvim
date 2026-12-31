@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- `MdLiveH1`, `MdLiveH1Block`, and `MdLiveLink` no longer enable `underline` by default. Override those highlight groups in your colorscheme or config to restore underlines.
+- In-document `#anchor` links now show a built-in pound icon when `link.icons` is enabled. Set `link.icons = { anchor = false }` to omit anchor icons.
+
 ### Improvements
 
 - Align uneven Mermaid flowchart branches, keep horizontal bypasses and local labels inline without crossings, keep more state transition labels beside their paths, and reduce crossings in class diagrams. Run `:MdLive mermaid install` after updating the plugin to install the new module.
