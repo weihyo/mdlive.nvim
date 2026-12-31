@@ -58,6 +58,5 @@ jobs:
             build/promo/hero.png
             build/promo/mdlive-cursor.gif
             build/promo/social-preview.png
-            build/promo/social-preview@2x.png
           if-no-files-found: error
           retention-days: 14

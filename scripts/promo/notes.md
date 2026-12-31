@@ -1,7 +1,7 @@
 # mdlive.nvim
 
 Edit [Markdown](https://commonmark.org) in [Neovim](https://neovim.io).
-[GitHub](https://github.com/weihyo/mdlive.nvim) · [YouTube](https://www.youtube.com/) · [README](README.md)
+[GitHub](https://github.com/weihyo/mdlive.nvim) · [README](../../README.md) · [Commands](#quick-commands)
 
 > [!NOTE]
 > Move onto a line to edit it.

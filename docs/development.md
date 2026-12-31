@@ -24,7 +24,7 @@ rm scripts/promo/fonts.zip
 make install  # explicitly install the pinned Meruni module
 ```
 
-Run `make promo` to write `build/promo/social-preview.png` (1280 × 640), `build/promo/social-preview@2x.png` (2560 × 1280), `build/promo/hero.png`, and `build/promo/mdlive-cursor.gif`. Set `CHROMIUM` to an existing browser executable to skip the browser download.
+Run `make promo` to write `social-preview.png` (1280 × 640), `hero.png`, and `mdlive-cursor.gif` to `build/promo/`. Set `CHROMIUM` to an existing browser executable to skip the browser download.
 
 The social preview replays dark notes on the left and a light pipeline on the right using two real Neovim PTY sessions in xterm.js and captures the local card in Chromium without uploading anything. Edit the Markdown fixtures in `scripts/promo/` for content, `scripts/promo/init.lua` for editor settings, and `scripts/promo/card.html` for layout and individual window shadows. For `mdlive-cursor.gif`, edit `scripts/promo/cursor/notes.md` and the key sequence in `scripts/promo/render.py` together.
 
