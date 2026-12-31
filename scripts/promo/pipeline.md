@@ -1,6 +1,6 @@
 ## Rendering pipeline
 
-See [GitHub](https://github.com/weihyo/mdlive.nvim) for setup and examples.
+[Meruni](https://github.com/weihyo/meruni) renders this Mermaid diagram.
 
 ```mermaid
 flowchart LR
@@ -10,6 +10,6 @@ flowchart LR
 
 | Feature | Style | Details |
 | --- | --- | --- |
-| Heading | codex | Keep markers in place |
-| Table | booktabs | Wrap long cells |
-| Diagram | meruni | Unicode flowcharts |
+| Heading | `codex` | Keep Markdown markers |
+| Table | `booktabs` | Wrap cells to fit the window |
+| Diagram | `meruni` | Draw Unicode flowcharts |

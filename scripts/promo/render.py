@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+MAGICK = shutil.which("magick") or "convert"
 sys.path.insert(0, str(ROOT / "tests/pty"))
 from run import PtySession  # noqa: E402
 
@@ -33,14 +34,15 @@ def start_session(path, rows, cols):
     )
 
 
-def capture(page, name, rows, cols):
+def capture(page, name, rows, cols, *, inspect=False):
     pipeline = name == "pipeline"
     session = start_session(HERE / f"{name}.md", rows, cols)
     try:
         session.pump(0.5)
         session.send(f":lua Promo({str(not pipeline).lower()})\r", wait=0.4)
         if pipeline:
-            session.send(":MdLive inspect\r", wait=0.25)
+            # On the share card, move to the blank line above the table so every row renders.
+            session.send(":MdLive inspect\r" if inspect else "{", wait=0.25)
         if session.process.poll() is not None:
             raise RuntimeError("Neovim exited before capture")
         screen = page.evaluate(
@@ -53,11 +55,16 @@ def capture(page, name, rows, cols):
             ),
         )
         expected = (
-            ("Tree-sitter ├", "Table Row 3 / 3", "Unicode flowcharts")
+            (
+                "Tree-sitter ├",
+                "booktabs",
+                "Unicode flowcharts",
+                "Table Row 3 / 3" if inspect else "Diagram    meruni",
+            )
             if pipeline
             else (
                 "󰊤 GitHub",
-                "󰗃 YouTube",
+                "󰐣 Commands",
                 "☑ Style links",
                 "- [x] Reveal",
                 "┌─ lua",
@@ -74,6 +81,24 @@ def capture(page, name, rows, cols):
             )
     finally:
         session.close()
+
+
+def capture_card(browser, *, hero=False):
+    width, height = (1072, 688) if hero else (1280, 640)
+    page = browser.new_page(
+        viewport={"width": width, "height": height}, device_scale_factor=2
+    )
+    page.goto((HERE / "card.html").as_uri())
+    if hero:
+        page.evaluate("document.body.className = 'hero'")
+    capture(page, "notes", 26, 49)
+    if hero:
+        capture(page, "pipeline", 29, 65, inspect=True)
+    else:
+        capture(page, "pipeline", 22, 58)
+    png = page.screenshot(omit_background=hero)
+    page.close()
+    return png
 
 
 # Normal-mode keys, display time in centiseconds, and expected screen text.
@@ -111,8 +136,6 @@ def record_cursor(browser, out):
         try:
             session.pump(0.55)
             session.send(":lua Promo(true)\r", wait=0.35)
-            session.send(":set cursorline scrolloff=0\r")
-            session.send(":highlight CursorLine guibg=#26374e\r")
             offset = 0
             for i, (keys, delay, marker) in enumerate(STEPS):
                 session.send(keys, wait=0.24)
@@ -149,7 +172,7 @@ def record_cursor(browser, out):
         name = "mdlive-cursor.gif"
         subprocess.run(
             [
-                shutil.which("magick") or "convert",
+                MAGICK,
                 *frames,
                 "-channel",
                 "Alpha",
@@ -187,23 +210,17 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-        page = browser.new_page(
-            viewport={"width": 1280, "height": 640}, device_scale_factor=2
+        # Downsample the terminal glyphs instead of rasterizing them at 1x.
+        png = subprocess.check_output(
+            [MAGICK, "png:-", "-resize", "50%", "-strip", "png:-"],
+            input=capture_card(browser),
         )
-        page.goto((HERE / "card.html").as_uri())
-        capture(page, "notes", 26, 49)
-        capture(page, "pipeline", 29, 65)
-        png = page.screenshot(scale="css")
-        page.screenshot(path=out / "social-preview@2x.png")
         if len(png) >= 1_000_000:
             raise RuntimeError("Social preview exceeds the GitHub upload limit")
         target = out / "social-preview.png"
         target.write_bytes(png)
         print(target)
-        page.set_viewport_size({"width": 1072, "height": 688})
-        page.evaluate("document.body.className = 'hero'")
-        page.screenshot(path=out / "hero.png", omit_background=True)
-        page.close()
+        (out / "hero.png").write_bytes(capture_card(browser, hero=True))
         record_cursor(browser, out)
         browser.close()
 

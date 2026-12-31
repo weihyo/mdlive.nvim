@@ -40,7 +40,7 @@ function _G.Promo(dark)
     color('Delimiter', '#53677e', '#b3c4df')
     color('MdLiveLinkIcon', '#16645f', '#90dac2')
     color('MdLiveInspectKey', '#152d44', '#efc881', true)
-    vim.api.nvim_set_hl(0, 'MdLiveLink', { fg = dark and '#86c3ff' or '#295ab5', underline = true })
+    color('MdLiveLink', '#295ab5', '#86c3ff')
     vim.api.nvim_set_hl(0, 'NormalFloat', { fg = '#25344d', bg = '#eef1f5' })
     color('MdLiveH2', '#152d44', '#87c2ff', true)
     color('MdLiveTableHeader', '#152d44', '#efc881', true)
@@ -55,7 +55,12 @@ function _G.Promo(dark)
     local pattern = vim.fn.expand('%:t') == 'pipeline.md' and '^| Diagram' or 'Reveal the current line'
     local row = vim.fn.search(pattern, 'nw')
     assert(row > 0, 'Promo cursor target missing')
-    vim.api.nvim_win_set_cursor(0, { row, 2 })
+    if dark then
+        vim.wo.cursorline = true
+        vim.wo.scrolloff = 0
+        vim.api.nvim_set_hl(0, 'CursorLine', { bg = '#26374e' })
+    end
+    vim.api.nvim_win_set_cursor(0, { row, dark and 3 or 2 })
     vim.cmd('redraw!')
 end
 
