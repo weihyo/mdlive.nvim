@@ -596,11 +596,11 @@ test(
         }
 
         local ok, err = xpcall(function()
-            -- Highlights: link text is underlined, link/image icons share link fg without underline.
+            -- Highlights: link text and link/image icons share link fg without underline.
             local link_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveLink', link = false })
             local icon_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveLinkIcon', link = false })
             local img_hl = vim.api.nvim_get_hl(0, { name = 'MdLiveImageIcon', link = false })
-            eq(true, link_hl.underline, 'MdLiveLink stays underlined')
+            assert(not link_hl.underline, 'MdLiveLink is not underlined by default')
             assert(not icon_hl.underline, 'MdLiveLinkIcon must not underline the icon')
             assert(not img_hl.underline, 'MdLiveImageIcon must not underline the icon')
             eq(link_hl.fg, icon_hl.fg, 'MdLiveLinkIcon matches MdLiveLink foreground')
@@ -646,7 +646,11 @@ test(
                 manager.render(buf, 0, true)
 
                 eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 0), 'local file icon')
-                eq({}, collect_inline_icons(buf, 1), 'in-document anchor emits no icon and never leaks mini.icons')
+                eq(
+                    { { '󰐣 ', 'MdLiveLinkIcon' } },
+                    collect_inline_icons(buf, 1),
+                    'in-document anchor resolves built-in icon and never leaks mini.icons'
+                )
                 eq({ { '󰈙 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 2), 'local file with #fragment icon')
                 eq({ { '󰖟 ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 3), 'generic web link icon')
                 eq({ { ' ', 'MdLiveLinkIcon' } }, collect_inline_icons(buf, 4), 'built-in site icon')

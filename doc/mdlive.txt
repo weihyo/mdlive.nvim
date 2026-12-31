@@ -72,11 +72,11 @@ Call `require('mdlive').setup(opts)` with any subset of options (see
 - `link.icons`: `false` (default), `true` (unified built-in icons for `web`,
   common websites such as `github`/`gitlab`/`neovim`/`youtube`/
   `stackoverflow`/`wikipedia`/`reddit`/`discord`/`slack`/`google`, `file`,
-  `email`, `image`, and `uri`; in-document `#anchor` links omitted by
-  default), or a table of semantic overrides, built-in site overrides (`false`
-  falls back to `web`), and/or `{ pattern, icon, kind?, priority?, highlight?
-  }` rules where `kind` is `'pattern'` (default), `'prefix'`, `'suffix'`, or
-  `'url'` (host-boundary match) and `priority` defaults to `#pattern`.
+  `anchor`, `email`, `image`, and `uri`), or a table of semantic overrides,
+  built-in site overrides (`false` falls back to `web`), and/or `{ pattern,
+  icon, kind?, priority?, highlight? }` rules where `kind` is `'pattern'`
+  (default), `'prefix'`, `'suffix'`, or `'url'` (host-boundary match) and
+  `priority` defaults to `#pattern`.
 - `mermaid`: `{ enabled = 'auto'|true|false, cache_size = 128,`
   `allow_warnings = false, notice = true }`.
 - `icon_provider`: `'auto'`, `false`, or `fun(kind, key): icon?, hl?`.

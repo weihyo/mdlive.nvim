@@ -362,7 +362,7 @@ test('inline.classify_link and resolve_link_icon use one cohesive system without
     end
 
     eq({ nil, nil }, resolve('GLOSSARY.md', false, false))
-    eq({ nil, nil }, resolve('#1-系统全局', false, true))
+    eq({ '󰐣 ', 'MdLiveLinkIcon' }, resolve('#1-系统全局', false, true))
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('GLOSSARY.md', false, true))
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('./README.md#usage', false, true))
     eq({ '󰖟 ', 'MdLiveLinkIcon' }, resolve('https://example.com', false, true))
@@ -377,13 +377,14 @@ test('inline.classify_link and resolve_link_icon use one cohesive system without
         skip_internal = { pattern = '^https://internal%.local', icon = false, priority = 10 },
     }
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('GLOSSARY.md', false, rule_cfg))
-    eq({ nil, nil }, resolve('#1-系统全局', false, rule_cfg))
+    eq({ '󰐣 ', 'MdLiveLinkIcon' }, resolve('#1-系统全局', false, rule_cfg))
     eq({ '󰈙 ', 'MdLiveLinkIcon' }, resolve('./README.md#sec', false, rule_cfg))
     eq({ '󰥶 ', 'MdLiveImageIcon' }, resolve('arch.png', true, rule_cfg))
     eq({ nil, nil }, resolve('https://internal.local/doc', false, rule_cfg))
 
-    -- Semantic overrides work for enabling anchors or disabling specific kinds.
+    -- Semantic overrides work for replacing or disabling specific kinds.
     eq({ '§ ', 'MdLiveLinkIcon' }, resolve('#1-系统全局', false, { anchor = '§ ' }))
+    eq({ nil, nil }, resolve('#1-系统全局', false, { anchor = false }))
     eq({ nil, nil }, resolve('https://neovim.io', false, { web = false }))
     eq({ nil, nil }, resolve('arch.png', true, { image = false }))
 
@@ -398,7 +399,7 @@ test('inline.classify_link and resolve_link_icon use one cohesive system without
     end
     eq({ 'F ', 'CustomFileHl' }, resolve('./README.md#sec', false, true, custom_provider))
     eq({ 'L ', 'MdLiveLinkIcon' }, resolve('https://neovim.io', false, true, custom_provider))
-    eq({ nil, nil }, resolve('#1-系统全局', false, true, custom_provider))
+    eq({ '󰐣 ', 'MdLiveLinkIcon' }, resolve('#1-系统全局', false, true, custom_provider))
     eq({ { 'file', './README.md' }, { 'link', 'https://neovim.io' } }, calls)
 end)
 

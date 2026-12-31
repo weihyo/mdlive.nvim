@@ -33,7 +33,7 @@ end
 
 function M.define()
     local heading_modifiers = {
-        { bold = true, underline = true },
+        { bold = true },
         { bold = true },
         { bold = true, italic = true },
         { italic = true },
@@ -83,7 +83,7 @@ function M.define()
     set_default('MdLiveInlineCodeBg', { fg = inline_code_fg, bg = block_bg })
 
     local link_fg = first_fg({ '@markup.link.label.markdown_inline', '@markup.link', 'Underlined', 'Special' })
-    set_default('MdLiveLink', { fg = link_fg, underline = true })
+    set_default('MdLiveLink', { fg = link_fg })
     set_default('MdLiveLinkIcon', { fg = link_fg })
     set_default('MdLiveImageIcon', { link = 'MdLiveLinkIcon' })
 
