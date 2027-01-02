@@ -812,6 +812,16 @@ test('empty-alt images render fallback labels across prose, tables, icons, and a
     )
 end)
 
+test('Vimdoc builds helptags without changing the checkout', function()
+    local dir = vim.fn.tempname()
+    assert(vim.fn.mkdir(dir) == 1)
+    for _, path in ipairs(vim.fn.glob('doc/*.txt', false, true)) do
+        assert(vim.uv.fs_copyfile(path, vim.fs.joinpath(dir, vim.fs.basename(path))))
+    end
+    vim.cmd.helptags(vim.fn.fnameescape(dir))
+    eq(1, vim.fn.filereadable(vim.fs.joinpath(dir, 'tags')))
+end)
+
 test('checkhealth mdlive passes on Neovim 0.13 without errors', function()
     local errs, oks = {}, {}
     local orig = vim.health

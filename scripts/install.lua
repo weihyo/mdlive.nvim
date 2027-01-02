@@ -1,4 +1,5 @@
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
 vim.cmd('runtime plugin/mdlive.lua')
 local path = require('mdlive').mermaid.install()
+require('mdlive.mermaid.native').check()
 print('Installed Meruni LuaJIT module: ' .. path)

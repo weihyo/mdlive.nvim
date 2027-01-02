@@ -16,17 +16,17 @@
 
 ## Checks
 
-- Run `make check` for read-only repository checks (`hk`), Lua unit tests, and Neovim 0.13 integration tests.
-- Run `make terminal` on Unix to verify real PTY terminal cells, editing anti-conceal, split resizing, inspect floats, and table scrolling.
-- Run `make fmt` separately to format code; review changes before staging.
+- Follow [local setup](docs/development.md#local-checks-and-tests) and run `mise run verify`. This runs read-only repository checks (`check`) followed by the platform suites (`test`) once each.
+- Run `mise run test:terminal` on Unix to repeat the real PTY checks for terminal cells, editing anti-conceal, split resizing, inspect floats and table scrolling.
+- Run `mise run fmt` separately to format code and review changes before staging.
 
 ## Contribution workflow
 
 For any change intended for commit, read [contribute](.agents/skills/contribute/SKILL.md) before starting. Keep the [pinned copy](.agents/contribute.lock.json) unchanged between upgrades. Put project rules here.
 
 - Write PRs in English. Link existing feature discussions or bug reports in the [PR description](.github/PULL_REQUEST_TEMPLATE.md).
-- Follow [Checks](#checks). Documentation-only edits still require `hk check --all --check`; validate `:helptags doc` when editing `doc/mdlive.txt`. Run the Unix terminal tests for rendering or runtime changes and a fresh `make install` when changing the pinned Meruni module.
-- Before merge, require the `CI` gate and every planned [CI](.github/workflows/ci.yml) job to pass on the latest PR head. Both plans require classification, Actions lint, formatting/linting and Linux Neovim tests. Only non-platform PRs classified as `fast` (and lockfile-free pushes to `main`) stop after Linux; code PRs, manual runs and weekly schedules run Stage 2 macOS and Windows tests after Linux succeeds.
+- Follow [Checks](#checks). Documentation-only edits still require `hk check --all --check`; validate `:helptags doc` when editing `doc/mdlive.txt`. Run the Unix terminal tests for rendering or runtime changes and a fresh `mise run setup` when changing the pinned Meruni module.
+- Before merge, require the `CI` gate and every planned [CI](.github/workflows/ci.yml) job to pass on the latest PR head. Both plans require classification, Actions lint, formatting/linting and Linux Neovim tests. Fast plans stop after the Linux minimum-version suite. Full plans additionally require Linux stable before macOS stable and Windows minimum-version jobs. Changes to mise inputs, the stable setup script or the promo lockfile require full coverage.
 
 ## Releases
 

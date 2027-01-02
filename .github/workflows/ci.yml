@@ -16,176 +16,68 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  scope:
-    uses: weihyo/workflows/.github/workflows/ci-scope.yml@v2
+  checks:
+    uses: weihyo/workflows/.github/workflows/mise-ci.yml@42ee23ea3e40347f641574c345c0bb3fb3b40fd6
+    with:
+      platforms: '["linux"]'
+      lint-actions: true
+      setup: true
+      full-paths: |
+        scripts/promo/package-lock.json
+        scripts/setup-stable.sh
 
-  actions-lint:
-    uses: weihyo/workflows/.github/workflows/actions-lint.yml@v2
-
-  lint:
-    name: Format and lint
-    needs: scope
-    runs-on: ${{ needs.scope.outputs.linux-runner }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-
-      - name: Install StyLua
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "${HOME}/.local/bin"
-          curl -fsSL "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip" -o /tmp/stylua.zip
-          unzip -q /tmp/stylua.zip -d "${HOME}/.local/bin"
-          chmod +x "${HOME}/.local/bin/stylua"
-          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
-
-      - name: Run hk checks
-        uses: jdx/hk-action@010c88ef0d95f8abe028a35e999333363df0ac00 # v0.1.0
-        with:
-          version: 2.19.0
-          # The shared job checks workflows; keep the local hook enabled.
-          args: --check --skip-step arbitre
-
-  linux:
-    needs: scope
-    name: Tests (Linux, Neovim ${{ matrix.nvim }})
-    runs-on: ${{ needs.scope.outputs.linux-runner }}
+  # Full plans must pass both Linux versions before the other native hosts.
+  stable:
+    name: Tests (Linux, stable)
+    needs: checks
+    if: needs.checks.outputs.plan == 'full'
+    runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        nvim: >-
-          ${{ fromJSON(needs.scope.outputs.plan == 'fast'
-            && '["v0.13.0"]'
-            || '["v0.13.0", "stable"]') }}
-    steps:
+    steps: &native
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Install Neovim (Linux)
-        shell: bash
-        env:
-          NVIM_TAG: ${{ matrix.nvim }}
-        run: |
-          set -euo pipefail
-          curl -fsSL "https://github.com/neovim/neovim/releases/download/${NVIM_TAG}/nvim-linux-x86_64.tar.gz" -o /tmp/nvim.tar.gz
-          tar -xzf /tmp/nvim.tar.gz -C "${RUNNER_TEMP}"
-          echo "${RUNNER_TEMP}/nvim-linux-x86_64/bin" >> "${GITHUB_PATH}"
-
-      - name: Run Lua unit and integration tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -l tests/unit/run.lua
-          nvim --headless -u NONE -i NONE -n -l tests/integration/run.lua
-
-      - name: Install Meruni and verify healthcheck
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -l scripts/install.lua
-          nvim --headless -u NONE -i NONE -n -c "set rtp+=." -c "lua require('mdlive.mermaid.native').check()" -c "qa!"
-
-      - name: Verify Vimdoc helptags
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -c "helptags doc" -c "qa!"
-          rm -f doc/tags
-
-      - name: Run real PTY terminal tests
-        run: make terminal
+      - uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
+        with:
+          version: "2027.1.0"
+          add_shims_to_path: false
+          cache: false
+      - name: Select stable on Unix
+        if: runner.os != 'Windows'
+        run: mise run --no-global --force setup:stable
+      - run: mise run --no-global --force setup
+      - run: mise run --no-global --force test
 
   cross:
-    needs: [scope, lint, linux]
-    if: ${{ needs.scope.outputs.plan != 'fast' }}
     name: Tests (${{ matrix.os }})
+    needs: stable
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.scope.outputs.cross-os) }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Install Neovim (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL "https://github.com/neovim/neovim/releases/download/stable/nvim-macos-arm64.tar.gz" -o /tmp/nvim.tar.gz
-          tar -xzf /tmp/nvim.tar.gz -C "${RUNNER_TEMP}"
-          echo "${RUNNER_TEMP}/nvim-macos-arm64/bin" >> "${GITHUB_PATH}"
-
-      - name: Install Neovim with LuaJIT on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'nvim.zip'
-          Invoke-WebRequest 'https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-win64.zip' -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '9d740f043722c2c400d36d8ca3fd2e56b8b4438c2dc52e4070111a91194537b8') {
-            throw 'Unexpected Neovim archive checksum'
-          }
-          Expand-Archive $zip $env:RUNNER_TEMP
-          Join-Path $env:RUNNER_TEMP 'nvim-win64\bin' | Out-File -Append $env:GITHUB_PATH
-
-      - name: Run Lua unit and integration tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -l tests/unit/run.lua
-          nvim --headless -u NONE -i NONE -n -l tests/integration/run.lua
-
-      - name: Install Meruni and verify healthcheck
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -l scripts/install.lua
-          nvim --headless -u NONE -i NONE -n -c "set rtp+=." -c "lua require('mdlive.mermaid.native').check()" -c "qa!"
-
-      - name: Verify Vimdoc helptags
-        shell: bash
-        run: |
-          set -euo pipefail
-          nvim --headless -u NONE -i NONE -n -c "helptags doc" -c "qa!"
-          rm -f doc/tags
-
-      - name: Run real PTY terminal tests
-        if: runner.os != 'Windows'
-        run: make terminal
+        os: [macos-latest, windows-latest]
+    steps: *native
 
   gate:
     name: CI
     if: always()
-    needs: [scope, actions-lint, lint, linux, cross]
+    needs: [checks, stable, cross]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require a valid plan and every planned job
+      - name: Require every planned version and platform
         shell: bash
         env:
-          PLAN: ${{ needs.scope.outputs.plan }}
-          REASON: ${{ needs.scope.outputs.reason }}
-          SCOPE_RESULT: ${{ needs.scope.result }}
-          ACTIONS_LINT: ${{ needs.actions-lint.result }}
-          LINT_RESULT: ${{ needs.lint.result }}
-          LINUX_RESULT: ${{ needs.linux.result }}
-          CROSS_RESULT: ${{ needs.cross.result }}
+          PLAN: ${{ needs.checks.outputs.plan }}
+          CHECKS: ${{ needs.checks.result }}
+          STABLE: ${{ needs.stable.result }}
+          CROSS: ${{ needs.cross.result }}
         run: |
           set -euo pipefail
-          [[ "$PLAN" == full || ( ( "$GITHUB_EVENT_NAME" == pull_request || ( "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ) ) && "$PLAN" == fast ) ]]
-          [[ "$SCOPE_RESULT" == success && "$ACTIONS_LINT" == success && "$LINT_RESULT" == success && "$LINUX_RESULT" == success ]]
+          [[ "$CHECKS" == success ]]
           if [[ "$PLAN" == full ]]; then
-            [[ "$CROSS_RESULT" == success ]]
+            [[ "$STABLE" == success && "$CROSS" == success ]]
           else
-            [[ "$CROSS_RESULT" == skipped ]]
+            [[ "$PLAN" == fast && "$STABLE" == skipped && "$CROSS" == skipped ]]
           fi
-          echo "Passed $PLAN plan ($REASON)." >> "$GITHUB_STEP_SUMMARY"

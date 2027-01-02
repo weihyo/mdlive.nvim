@@ -77,7 +77,7 @@ def capture(page, name, rows, cols, *, inspect=False):
             raise RuntimeError(f"Missing Neovim status line in {name}: {screen}")
         if not all(marker in screen for marker in expected):
             raise RuntimeError(
-                f"Incomplete {name} frame. Check Neovim and run make install for Meruni.\n{screen}"
+                f"Incomplete {name} frame. Check Neovim and run 'mise run setup' for Meruni.\n{screen}"
             )
     finally:
         session.close()

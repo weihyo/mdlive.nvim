@@ -2,13 +2,21 @@
 
 ## Local checks and tests
 
-Install `arbitre` 3.1.0 and ShellCheck on your `PATH` for the GitHub Actions checks in `make check`.
+Install [mise](https://mise.jdx.dev/), Bash (Git Bash on Windows), Python 3, `arbitre` 3.1.0 and ShellCheck. Review [mise.toml](../mise.toml) before trusting it. The [lockfile](../mise.lock) pins Neovim 0.13.0, hk, StyLua and uv for the CI platforms.
 
 ```sh
-make check     # hk repository checks + pure Lua unit tests + Neovim 0.13 integration tests
-make terminal  # real PTY screen, anti-conceal, narrow split, inspect float, and scroll tests
-make fmt       # format Lua and Python files with stylua and ruff
+mise trust
+mise install --locked
+mise run verify          # check followed by test
+mise run check           # read-only hk checks, including StyLua and Ruff
+mise run test            # unit, integration, Vimdoc and Unix PTY tests
+mise run test:terminal   # repeat the PTY tests on Linux or macOS
+mise run fmt             # apply formatting fixes without staging
 ```
+
+Use `mise tasks` to list individual tasks. Set `NVIM` to an executable path to test another build. To run a suite directly, use e.g. `nvim --headless -u NONE -i NONE -n -l tests/unit/run.lua`. To enable the pre-commit hook, activate mise in your shell and run `hk install`.
+
+The [CI workflow](../.github/workflows/ci.yml) runs the shared Linux checks against Neovim 0.13.0. Full plans also require Linux stable, then macOS stable and Windows 0.13.0 with LuaJIT. CI explicitly runs `mise run setup` on each host to install and smoke-test the pinned Meruni module. Local `test` and `verify` never download the module.
 
 ## Social preview and README screenshots
 
@@ -21,10 +29,10 @@ npm ci --prefix scripts/promo --ignore-scripts
 curl -fsSL https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-NF.zip -o scripts/promo/fonts.zip
 unzip -oq scripts/promo/fonts.zip MapleMono-NF-Regular.ttf MapleMono-NF-Bold.ttf -d scripts/promo/fonts
 rm scripts/promo/fonts.zip
-make install  # explicitly install the pinned Meruni module
+mise run setup  # explicitly install and check the pinned Meruni module
 ```
 
-Run `make promo` to write `social-preview.png` (1280 × 640), `hero.png`, and `mdlive-cursor.gif` to `build/promo/`. Set `CHROMIUM` to an existing browser executable to skip the browser download.
+Run `mise run promo` to write `social-preview.png` (1280 × 640), `hero.png`, and `mdlive-cursor.gif` to `build/promo/`. Set `CHROMIUM` to an existing browser executable to skip the browser download.
 
 The social preview replays dark notes on the left and a light pipeline on the right using two real Neovim PTY sessions in xterm.js and captures the local card in Chromium without uploading anything. Edit the Markdown fixtures in `scripts/promo/` for content, `scripts/promo/init.lua` for editor settings, and `scripts/promo/card.html` for layout and individual window shadows. For `mdlive-cursor.gif`, edit `scripts/promo/cursor/notes.md` and the key sequence in `scripts/promo/render.py` together.
 
