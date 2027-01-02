@@ -1,0 +1,51 @@
+[tools]
+"aqua:neovim/neovim" = "0.13.0"
+"aqua:jdx/hk" = "2.19.0"
+stylua = "2.6.0"
+uv = "0.13.15"
+
+[tasks.check]
+description = "Check repository files without writing fixes"
+shell = "bash -euo pipefail -c"
+run = '''
+# GitHub Actions already runs the shared Actions lint job.
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  hk check --all --check --skip-step arbitre
+else
+  hk check --all --check
+fi
+'''
+
+[tasks]
+fmt = "hk fix --all --no-stage"
+"fmt:check" = "hk check --all --check --step stylua --step ruff-format"
+"test:terminal" = "python3 tests/pty/run.py"
+"test:headless" = { run = [{ task = "test:unit" }, { task = "test:integration" }] }
+test = { run = [{ task = "test:headless" }, { task = "test:terminal" }], run_windows = [{ task = "test:headless" }] }
+verify = { run = [{ task = "check" }, { task = "test" }] }
+promo = "python3 scripts/promo/render.py"
+
+[tasks."test:unit"]
+shell = "bash -euo pipefail -c"
+run = '"${NVIM:-nvim}" --headless -u NONE -i NONE -n -l tests/unit/run.lua'
+
+[tasks."test:integration"]
+shell = "bash -euo pipefail -c"
+run = '"${NVIM:-nvim}" --headless -u NONE -i NONE -n -l tests/integration/run.lua'
+
+[tasks.setup]
+description = "Explicitly install and smoke-test the pinned Meruni module"
+alias = "install:meruni"
+shell = "bash -euo pipefail -c"
+run = '''
+"${NVIM:-nvim}" --version
+"${NVIM:-nvim}" --headless -u NONE -i NONE -n -l scripts/install.lua
+'''
+
+[tasks."setup:stable"]
+description = "Select the rolling stable Neovim build for Unix CI jobs"
+run = "bash scripts/setup-stable.sh"
+
+[tasks."setup:promo"]
+description = "Install preview dependencies on the Linux screenshot runner"
+run = "bash scripts/promo/setup.sh"
